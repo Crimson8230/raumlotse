@@ -25,7 +25,7 @@ A person who books a room must enter the title of the event (for example "Statis
 3. **Given** the booking form, **When** the user leaves "Veranstaltung" empty, **Then** the booking is refused with a message at the field and nothing is saved.
 4. **Given** a title consisting only of spaces, **When** the user submits, **Then** it is treated as empty and refused like scenario 3.
 5. **Given** a title longer than the maximum length, **When** the user submits, **Then** the booking is refused with a message at the field naming the limit.
-6. **Given** an existing reservation of the owner, **When** the owner edits it, **Then** the title can be changed like other editable fields but not removed; an existing reservation without a title (created before this feature) can be saved only after a title is entered, unless the edit does not touch the reservation's data (e.g. cancelling).
+6. **Given** an existing reservation of the owner, **When** the owner edits it, **Then** the title can be changed like other editable fields but not removed; an existing reservation without a title (created before this feature) can be saved only after a title is entered, also when the user changes only other data such as the time. Status transitions that do not edit the reservation's data (cancelling, check-in, expiry) never require a title.
 7. **Given** a reservation of another user whose title contains a personal name, **When** a user with the right to manage other users' reservations clears or changes the title, **Then** the change is saved and other users see the new title. A title cannot be cleared, only replaced.
 8. **Given** a user without that right, **When** the user tries to change the title of another user's reservation, **Then** the change is refused like any other edit of a foreign reservation.
 
@@ -91,11 +91,18 @@ Reservations that exist before the feature have no title and keep working unchan
 - Concurrent edit of the title and another field of the same reservation: handled by the existing update rules of reservations.
 - User with a very narrow screen or large text size: the title wraps and does not truncate silently (existing room detail rules).
 
+## Clarifications
+
+### Session 2026-10-14
+
+- Q: Is the title also mandatory when editing a reservation created before this feature? → A: Yes, any edit of reservation data requires a title; status transitions do not.
+- Q: Is the owner informed when a moderator replaces the title? → A: No, no notification mechanism.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: A reservation MUST carry an event title of at most 100 characters, stored as plain text. The title is mandatory when a reservation is created or its data is edited; reservations that exist before this feature may have no title.
+- **FR-001**: A reservation MUST carry an event title of at most 100 characters, stored as plain text. The title is mandatory when a reservation is created or its data is edited, including edits of reservations that predate this feature; reservations that exist before this feature may have no title as long as their data is not edited. Status transitions (cancelling, check-in, expiry) do not require a title.
 - **FR-002**: The booking form and the reservation edit form MUST offer a field labelled "Veranstaltung" with the visible hint "öffentlich, keine Personennamen", exposed as the field's accessible description.
 - **FR-003**: The title MUST be trimmed; a title that is empty after trimming MUST be refused on creation and when editing, with a message at the field.
 - **FR-004**: The owner and users with the right to manage other users' reservations MUST see the title in all views that show reservation details.
@@ -125,6 +132,7 @@ Reservations that exist before the feature have no title and keep working unchan
 
 ## Assumptions
 
+- The owner is not notified when a moderator replaces the title (decision 2026-10-14); the changed title simply appears in their lists.
 - The title is mandatory for new reservations and edits (decision 2026-10-14); older reservations stay without title. There is no default title and no suggested wording for bookings that are not an event (no "Eigenarbeit" hint); users type what fits.
 - "Public" means visible to every signed-in user in the schedule, and on the door sign display of the room. Anonymous visitors see the title only on the door sign. Search, floor display and the visual redesign of the door sign are separate, later features.
 - The existing free-text "note" stays private and unchanged; the title is a separate, short field.
