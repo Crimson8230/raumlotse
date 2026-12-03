@@ -379,4 +379,78 @@ class CheckInServiceTest {
         field.setAccessible(true);
         field.set(target, value);
     }
+
+    // ---- Feature 029: room status for a spontaneous booking ----
+
+    private Reservation otherPersonsBooking(Instant start, Instant end, ReservationStatus status) {
+        Reservation reservation = new Reservation();
+        reservation.setId(UUID.randomUUID());
+        reservation.setRoom(room);
+        reservation.setStartTime(start);
+        reservation.setEndTime(end);
+        reservation.setStatus(status);
+        reservation.setReservedFor("Andere Person");
+        reservation.setCreatedByUserId(UUID.randomUUID());
+        return reservation;
+    }
+
+    @Test
+    void previewOfAFreeRoomOffersASpontaneousBookingForTheNextFullMinute() {
+        var spontaneous = serviceAt(NOW.plusSeconds(20)).preview(roomId, owner).spontaneous();
+
+        assertThat(spontaneous.free()).isTrue();
+        assertThat(spontaneous.bookable()).isTrue();
+        assertThat(spontaneous.suggestedStart()).isEqualTo(NOW.plus(Duration.ofMinutes(1)));
+        assertThat(spontaneous.suggestedEnd()).isEqualTo(NOW.plus(Duration.ofMinutes(61)));
+    }
+
+    @Test
+    void previewLimitsTheSuggestionToTheNextBookingOfAnyPerson() {
+        Instant nextStart = NOW.plus(Duration.ofMinutes(25));
+        when(reservationRepository.findNextStart(roomId, NOW)).thenReturn(Optional.of(nextStart));
+
+        var spontaneous = serviceAt(NOW).preview(roomId, owner).spontaneous();
+
+        assertThat(spontaneous.suggestedEnd()).isEqualTo(nextStart);
+    }
+
+    @Test
+    void bookingStartingExactlyAtTheNextMinuteLeavesNoSpontaneousBooking() {
+        when(reservationRepository.findNextStart(roomId, NOW)).thenReturn(Optional.of(NOW.plus(Duration.ofMinutes(1))));
+
+        var spontaneous = serviceAt(NOW).preview(roomId, owner).spontaneous();
+
+        assertThat(spontaneous.free()).isTrue();
+        assertThat(spontaneous.bookable()).isFalse();
+        assertThat(spontaneous.suggestedStart()).isNull();
+    }
+
+    @Test
+    void roomOccupiedByAnotherPersonIsBusyUntilItsEndWithoutRevealingTheBooking() {
+        Instant end = NOW.plus(Duration.ofMinutes(40));
+        when(reservationRepository.findCovering(roomId, NOW)).thenReturn(List.of(
+                otherPersonsBooking(NOW.minus(Duration.ofMinutes(20)), end, ReservationStatus.ACTIVE)));
+
+        CheckInPreviewResponse preview = serviceAt(NOW).preview(roomId, owner);
+
+        assertThat(preview.spontaneous().free()).isFalse();
+        assertThat(preview.spontaneous().busyUntil()).isEqualTo(end);
+        assertThat(preview.spontaneous().bookable()).isFalse();
+        assertThat(preview.spontaneous().toString()).doesNotContain("Andere Person");
+        assertThat(preview.reservation()).isNull();
+    }
+
+    @Test
+    void spontaneousBookingStaysAvailableNextToTheCallersOwnLaterOrExpiredBooking() {
+        booking(NOW.plus(Duration.ofHours(3)), ReservationStatus.RESERVED);
+        var tooEarly = serviceAt(NOW).preview(roomId, owner);
+        assertThat(tooEarly.outcome()).isEqualTo(Outcome.TOO_EARLY);
+        assertThat(tooEarly.spontaneous().bookable()).isTrue();
+
+        today.clear();
+        booking(NOW.minus(Duration.ofMinutes(30)), ReservationStatus.EXPIRED);
+        var expired = serviceAt(NOW).preview(roomId, owner);
+        assertThat(expired.outcome()).isEqualTo(Outcome.EXPIRED);
+        assertThat(expired.spontaneous().bookable()).isTrue();
+    }
 }

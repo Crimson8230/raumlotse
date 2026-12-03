@@ -58,7 +58,9 @@ class CheckInControllerTest {
         when(service.preview(roomId, new Actor(USER_ID, false))).thenReturn(new CheckInPreviewResponse(roomId,
                 "Seminarraum 1", Outcome.READY,
                 new CheckInPreviewResponse.Booking(reservationId, Instant.parse("2026-10-09T08:00:00Z"),
-                        Instant.parse("2026-10-09T09:00:00Z"), "Projektgruppe"), null, null));
+                        Instant.parse("2026-10-09T09:00:00Z"), "Projektgruppe"), null, null,
+                new CheckInPreviewResponse.Spontaneous(true, null, true, Instant.parse("2026-10-09T07:01:00Z"),
+                        Instant.parse("2026-10-09T08:01:00Z"))));
 
         mockMvc.perform(get("/api/rooms/{roomId}/check-in", roomId).with(user()))
                 .andExpect(status().isOk())
@@ -66,7 +68,10 @@ class CheckInControllerTest {
                 .andExpect(jsonPath("$.outcome").value("READY"))
                 .andExpect(jsonPath("$.reservation.id").value(reservationId.toString()))
                 .andExpect(jsonPath("$.reservation.reservedFor").value("Projektgruppe"))
-                .andExpect(jsonPath("$.checkInOpensAt").doesNotExist());
+                .andExpect(jsonPath("$.checkInOpensAt").doesNotExist())
+                .andExpect(jsonPath("$.spontaneous.free").value(true))
+                .andExpect(jsonPath("$.spontaneous.bookable").value(true))
+                .andExpect(jsonPath("$.spontaneous.suggestedStart").value("2026-10-09T07:01:00Z"));
     }
 
     @Test
@@ -169,7 +174,8 @@ class CheckInControllerTest {
         when(service.preview(eq(roomId), any())).thenReturn(new CheckInPreviewResponse(roomId, "Seminarraum 1",
                 Outcome.TOO_EARLY, new CheckInPreviewResponse.Booking(UUID.randomUUID(),
                         Instant.parse("2026-10-09T08:00:00Z"), Instant.parse("2026-10-09T09:00:00Z"), "Projektgruppe"),
-                Instant.parse("2026-10-09T08:00:00Z"), "Der Check-in ist ab 10:00 Uhr möglich."));
+                Instant.parse("2026-10-09T08:00:00Z"), "Der Check-in ist ab 10:00 Uhr möglich.",
+                new CheckInPreviewResponse.Spontaneous(false, Instant.parse("2026-10-09T07:30:00Z"), false, null, null)));
         when(service.checkIn(eq(roomId), eq(CheckInMethod.QR), any())).thenReturn(new CheckInResultResponse(
                 UUID.randomUUID(), "ACTIVE", false, CheckInMethod.QR, Instant.parse("2026-10-09T08:01:00Z"),
                 new at.mci.igp.raumlotse.dto.DeviceStatesResponse(true, true, "UNLOCKED"), List.of()));
@@ -182,7 +188,7 @@ class CheckInControllerTest {
                 .andReturn().getResponse().getContentAsString());
 
         org.assertj.core.api.Assertions.assertThat(preview.propertyNames())
-                .containsExactlyInAnyOrder("roomId", "roomName", "outcome", "reservation", "checkInOpensAt", "detail");
+                .containsExactlyInAnyOrder("roomId", "roomName", "outcome", "reservation", "checkInOpensAt", "detail", "spontaneous");
         org.assertj.core.api.Assertions.assertThat(preview.get("reservation").propertyNames())
                 .containsExactlyInAnyOrder("id", "startTime", "endTime", "reservedFor");
         org.assertj.core.api.Assertions.assertThat(result.propertyNames()).containsExactlyInAnyOrder("reservationId",

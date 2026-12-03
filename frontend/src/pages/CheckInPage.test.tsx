@@ -154,3 +154,92 @@ describe('CheckInPage without a matching booking', () => {
     expect(await screen.findByRole('link', { name: 'Raum jetzt buchen' })).toHaveAttribute('href', '/rooms/room-1')
   })
 })
+
+describe('CheckInPage room status and spontaneous booking (feature 029)', () => {
+  const START = '2026-10-09T08:01:00.000Z'
+  const END = '2026-10-09T09:01:00.000Z'
+  const free = { free: true, busyUntil: null, bookable: true, suggestedStart: START, suggestedEnd: END }
+  const busy = { free: false, busyUntil: '2026-10-09T08:40:00Z', bookable: false, suggestedStart: null, suggestedEnd: null }
+  const bookingUrl = (via: string) =>
+    `/rooms/r1?start=${encodeURIComponent(START)}&end=${encodeURIComponent(END)}&via=${via}`
+
+  it('says the room is free and offers "Jetzt buchen" with the suggested times', async () => {
+    api.getCheckInPreview.mockResolvedValue(preview({ outcome: 'NO_MATCH', reservation: null, spontaneous: free }))
+    renderAt('/rooms/r1/check-in?method=qr')
+
+    expect(await screen.findByText('Der Raum ist frei')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Jetzt buchen' })).toHaveAttribute('href', bookingUrl('qr'))
+    expect(screen.queryByRole('link', { name: 'Raum jetzt buchen' })).not.toBeInTheDocument()
+  })
+
+  it('passes NFC on to the booking page', async () => {
+    api.getCheckInPreview.mockResolvedValue(preview({ outcome: 'NO_MATCH', reservation: null, spontaneous: free }))
+    renderAt('/rooms/r1/check-in?method=nfc')
+    expect(await screen.findByRole('link', { name: 'Jetzt buchen' })).toHaveAttribute('href', bookingUrl('nfc'))
+  })
+
+  it('states until when the room is occupied and keeps the way to the normal booking', async () => {
+    api.getCheckInPreview.mockResolvedValue(preview({ outcome: 'NO_MATCH', reservation: null, spontaneous: busy }))
+    renderAt('/rooms/r1/check-in')
+
+    expect(await screen.findByText(`Belegt bis ${formatTime(new Date(busy.busyUntil as string))}`)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Jetzt buchen' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Raum jetzt buchen' })).toHaveAttribute('href', '/rooms/r1')
+  })
+
+  it('keeps the own-booking message and offers "Jetzt buchen" when check-in is too early', async () => {
+    api.getCheckInPreview.mockResolvedValue(preview({
+      outcome: 'TOO_EARLY', checkInOpensAt: booking.startTime, spontaneous: free,
+    }))
+    renderAt('/rooms/r1/check-in')
+
+    expect(await screen.findByText(`Check-in ab ${formatTime(new Date(booking.startTime))} möglich`)).toBeInTheDocument()
+    expect(screen.getByText('Der Raum ist frei')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Jetzt buchen' })).toBeInTheDocument()
+  })
+
+  it('keeps the expired message and offers "Jetzt buchen"', async () => {
+    api.getCheckInPreview.mockResolvedValue(preview({ outcome: 'EXPIRED', spontaneous: free }))
+    renderAt('/rooms/r1/check-in')
+
+    expect(await screen.findByText(/abgelaufen/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Jetzt buchen' })).toBeInTheDocument()
+  })
+
+  it.each(['TOO_EARLY', 'EXPIRED'] as const)('offers no "Jetzt buchen" for %s while the room is occupied', async (outcome) => {
+    api.getCheckInPreview.mockResolvedValue(preview({ outcome, checkInOpensAt: booking.startTime, spontaneous: busy }))
+    renderAt('/rooms/r1/check-in')
+
+    expect(await screen.findByText(/^Belegt bis /)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Jetzt buchen' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Raum jetzt buchen' })).toBeInTheDocument()
+  })
+
+  it('keeps the check-in button as the main action when the own booking can be checked in', async () => {
+    api.getCheckInPreview.mockResolvedValue(preview({ spontaneous: free }))
+    renderAt('/rooms/r1/check-in')
+
+    expect(await screen.findByRole('button', { name: 'Anwesenheit bestätigen' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Jetzt buchen' })).not.toBeInTheDocument()
+  })
+
+  it('does not offer "Jetzt buchen" when the next booking leaves no time, but still the normal booking', async () => {
+    api.getCheckInPreview.mockResolvedValue(preview({
+      outcome: 'NO_MATCH', reservation: null,
+      spontaneous: { free: true, busyUntil: null, bookable: false, suggestedStart: null, suggestedEnd: null },
+    }))
+    renderAt('/rooms/r1/check-in')
+
+    expect(await screen.findByText('Der Raum ist gleich belegt')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Jetzt buchen' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Raum jetzt buchen' })).toHaveAttribute('href', '/rooms/r1')
+  })
+
+  it('never books or checks in by merely opening the page', async () => {
+    api.getCheckInPreview.mockResolvedValue(preview({ outcome: 'NO_MATCH', reservation: null, spontaneous: free }))
+    renderAt('/rooms/r1/check-in')
+
+    await screen.findByRole('link', { name: 'Jetzt buchen' })
+    expect(api.checkIn).not.toHaveBeenCalled()
+  })
+})

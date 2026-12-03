@@ -1,0 +1,73 @@
+openapi: 3.0.3
+info:
+  title: Spontanbuchung – API-Änderungen (Feature 029)
+  version: 1.1.0
+  description: Alle Änderungen sind additiv. Bestehende Felder und Statuscodes bleiben.
+paths:
+  /api/rooms/{roomId}/check-in:
+    get:
+      summary: Check-in-Vorschau, jetzt mit Raumstatus für Spontanbuchung
+      parameters: [{ name: roomId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200':
+          description: Wie bisher, zusätzlich `spontaneous`.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CheckInPreview'
+                  - type: object
+                    required: [spontaneous]
+                    properties:
+                      spontaneous: { $ref: '#/components/schemas/SpontaneousBooking' }
+        '401': { description: Anmeldung erforderlich }
+        '404': { description: Raum nicht gefunden }
+  /api/reservations/{reservationId}/check-in-state:
+    get:
+      summary: Kann diese Buchung jetzt eingecheckt werden?
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservationCheckInState' }
+        '401': { description: Anmeldung erforderlich }
+        '403': { description: Weder Buchende noch Administrator }
+        '404': { description: Buchung nicht gefunden }
+  /api/reservations/{reservationId}/activate:
+    post:
+      summary: In-App-Check-in; optional mit Methode
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method: { type: string, enum: [QR, NFC, MANUAL], default: MANUAL }
+      responses:
+        '200': { description: Wie bisher (Reservation); zusätzlich `failedDevices` (Liste von LIGHTING/VENTILATION/DOOR), nur wenn Geräte nicht quittierten }
+        '400': { description: Ungültige Methode }
+        '409': { description: Fenster geschlossen, Raum belegt oder abgelaufen (wie bisher) }
+components:
+  schemas:
+    CheckInPreview:
+      type: object
+      description: Unverändert (Feature 014).
+    SpontaneousBooking:
+      type: object
+      required: [free, bookable]
+      properties:
+        free: { type: boolean }
+        busyUntil: { type: string, format: date-time, nullable: true }
+        bookable: { type: boolean }
+        suggestedStart: { type: string, format: date-time, nullable: true }
+        suggestedEnd: { type: string, format: date-time, nullable: true }
+    ReservationCheckInState:
+      type: object
+      required: [canCheckInNow]
+      properties:
+        canCheckInNow: { type: boolean }
+        opensAt: { type: string, format: date-time, nullable: true }
+        detail: { type: string, nullable: true }

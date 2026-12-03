@@ -10,6 +10,7 @@ import at.mci.igp.raumlotse.dto.Actor;
 import at.mci.igp.raumlotse.dto.CheckInPreviewResponse;
 import at.mci.igp.raumlotse.dto.CheckInPreviewResponse.Booking;
 import at.mci.igp.raumlotse.dto.CheckInPreviewResponse.Outcome;
+import at.mci.igp.raumlotse.dto.CheckInPreviewResponse.Spontaneous;
 import at.mci.igp.raumlotse.dto.CheckInResultResponse;
 import at.mci.igp.raumlotse.exception.CheckInRejectedException;
 import at.mci.igp.raumlotse.exception.NotFoundException;
@@ -64,8 +65,11 @@ public class CheckInService {
         Classification result = classify(roomId, candidates(roomId, actor, now), now);
         Booking booking = result.outcome() == Outcome.NO_MATCH || result.outcome() == Outcome.EXPIRED
                 ? null : Booking.from(result.reservation());
+        // Anyone's bookings count for "free" (feature 029); the result carries no booking data.
+        Spontaneous spontaneous = SpontaneousBookingCalculator.compute(now, reservationRepository.findCovering(roomId, now),
+                reservationRepository.findNextStart(roomId, now));
         return new CheckInPreviewResponse(roomId, room.getName(), result.outcome(), booking, result.opensAt(),
-                result.detail());
+                result.detail(), spontaneous);
     }
 
     public CheckInResultResponse checkIn(UUID roomId, CheckInMethod method, Actor actor) {

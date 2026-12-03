@@ -24,6 +24,8 @@ class AuthorizationMatrixTest {
         assertThat(RoleAccessFilter.classify("POST", "/api/routes")).isNull();
         assertThat(RoleAccessFilter.classify("PUT", "/api/rooms/x/neighbors")).isNull();
         assertThat(RoleAccessFilter.classify("DELETE", "/api/rooms/x/neighbors")).isNull();
+        assertThat(RoleAccessFilter.classify("GET", "/api/reservations/x/check-in-state")).isNotNull();
+        assertThat(RoleAccessFilter.classify("GET", "/api/reservations/x/check-in-state").permission()).isNull();
         assertThat(RoleAccessFilter.classify("POST", "/api/unknown")).isNull();
     }
 }

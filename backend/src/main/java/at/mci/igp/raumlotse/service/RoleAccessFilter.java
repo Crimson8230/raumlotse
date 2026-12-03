@@ -69,6 +69,7 @@ public class RoleAccessFilter extends OncePerRequestFilter {
         add(result, "DELETE", "/api/me/favorite-rooms/[^/]+", PermissionCode.READ);
         add(result, "POST", "/api/rooms/[^/]+/reservations", PermissionCode.RESERVE);
         add(result, "PATCH", "/api/reservations/[^/]+", IDENTITY);
+        add(result, "GET", "/api/reservations/[^/]+/check-in-state", IDENTITY);
         add(result, "POST", "/api/reservations/[^/]+/(activate|complete|expire|cancel)", IDENTITY);
         add(result, "GET", "/api/rooms/[^/]+/device-controls", PermissionCode.OWN_ACTIVE_DEVICE_CONTROL);
         add(result, "POST", "/api/rooms/[^/]+/device-controls/[^/]+", PermissionCode.OWN_ACTIVE_DEVICE_CONTROL);

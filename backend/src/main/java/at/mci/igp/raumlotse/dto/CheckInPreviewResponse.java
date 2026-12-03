@@ -9,7 +9,15 @@ import java.util.UUID;
  * explains why a booking cannot be checked in (e.g. "Der Raum ist noch belegt …"); it is null when it can.
  */
 public record CheckInPreviewResponse(UUID roomId, String roomName, Outcome outcome, Booking reservation,
-        Instant checkInOpensAt, String detail) {
+        Instant checkInOpensAt, String detail, Spontaneous spontaneous) {
+
+    /**
+     * Whether the room is free now and what a spontaneous booking would look like (feature 029); contains no booking
+     * data of other people.
+     */
+    public record Spontaneous(boolean free, Instant busyUntil, boolean bookable, Instant suggestedStart,
+            Instant suggestedEnd) {
+    }
 
     public enum Outcome { READY, ALREADY_ACTIVE, TOO_EARLY, EXPIRED, NO_MATCH }
 

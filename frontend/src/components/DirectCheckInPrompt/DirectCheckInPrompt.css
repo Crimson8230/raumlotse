@@ -1,0 +1,23 @@
+/* "Direkt einchecken?" nach der Buchung (Feature 029): mobil zuerst, Bedienelemente mindestens 44 px. */
+.direct-check-in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.direct-check-in h2:focus {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.direct-check-in-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.direct-check-in-actions button {
+  min-height: 44px;
+  min-width: 44px;
+  flex: 1 1 10rem;
+}
