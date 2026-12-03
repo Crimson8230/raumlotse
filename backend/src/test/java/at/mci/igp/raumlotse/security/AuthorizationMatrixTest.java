@@ -45,7 +45,8 @@ class AuthorizationMatrixTest {
      * Adding an entry here is a security decision.
      */
     private static final List<String> PUBLIC_DISPLAY_ENDPOINTS = List.of("GET /api/setup", "GET /api/display",
-            "GET /api/display/image/example-id", "POST /api/log", "GET /api/door-sign", "GET /api/c/example-id");
+            "GET /api/display/image/example-id", "POST /api/log", "GET /api/door-sign", "GET /api/c/example-id",
+            "GET /api/floor-display");
 
     @Test void publicDisplayEndpointsHaveNoRoleRuleSoTheyCannotBeMistakenForUserActions() {
         for (String endpoint : PUBLIC_DISPLAY_ENDPOINTS) {
@@ -61,6 +62,26 @@ class AuthorizationMatrixTest {
         assertThat(RoleAccessFilter.classify("DELETE", "/api/admin/display-devices/example-id/room")).isEqualTo(admin);
         assertThat(RoleAccessFilter.classify("PUT", "/api/admin/rooms/example-id/display-token")).isEqualTo(admin);
         assertThat(RoleAccessFilter.classify("DELETE", "/api/admin/rooms/example-id/display-token")).isEqualTo(admin);
+    }
+
+    /** Feature 027: floor displays are administered by admins; placement is map maintenance; reading needs READ. */
+    @Test void floorDisplayAdministrationAndPlacementAreProtected() {
+        var admin = new RoleAccessFilter.Rule(null, true);
+        assertThat(RoleAccessFilter.classify("GET", "/api/admin/floors/example-id/displays")).isEqualTo(admin);
+        assertThat(RoleAccessFilter.classify("POST", "/api/admin/floors/example-id/displays")).isEqualTo(admin);
+        assertThat(RoleAccessFilter.classify("PUT", "/api/admin/floor-displays/example-id")).isEqualTo(admin);
+        assertThat(RoleAccessFilter.classify("DELETE", "/api/admin/floor-displays/example-id")).isEqualTo(admin);
+        assertThat(RoleAccessFilter.classify("GET", "/api/admin/floor-displays/example-id/token")).isEqualTo(admin);
+        assertThat(RoleAccessFilter.classify("PUT", "/api/admin/floor-displays/example-id/token")).isEqualTo(admin);
+        assertThat(RoleAccessFilter.classify("DELETE", "/api/admin/floor-displays/example-id/token")).isEqualTo(admin);
+        var manage = new RoleAccessFilter.Rule(PermissionCode.MAP_MANAGE, false);
+        assertThat(RoleAccessFilter.classify("PUT", "/api/maps/example-id/floor-displays/example-id/placement")).isEqualTo(manage);
+        assertThat(RoleAccessFilter.classify("DELETE", "/api/maps/example-id/floor-displays/example-id/placement")).isEqualTo(manage);
+        assertThat(RoleAccessFilter.classify("PUT", "/api/maps/example-id/floor-displays/example-id/path-attachment")).isEqualTo(manage);
+        assertThat(RoleAccessFilter.classify("DELETE", "/api/maps/example-id/floor-displays/example-id/path-attachment")).isEqualTo(manage);
+        assertThat(RoleAccessFilter.classify("GET", "/api/maps/example-id/floor-displays"))
+                .isEqualTo(new RoleAccessFilter.Rule(PermissionCode.READ, false));
+        assertThat(RoleAccessFilter.classify("POST", "/api/maps/example-id/floor-displays")).isNull();
     }
 
     @Test void favoriteRoomsOfTheCurrentUserNeedReadPermission() {

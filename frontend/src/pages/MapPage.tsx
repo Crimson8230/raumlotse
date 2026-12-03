@@ -32,6 +32,10 @@ import { PathOverlay } from '../components/PathNetwork/PathOverlay'
 import { PathToolbar } from '../components/PathNetwork/PathToolbar'
 import { ReferenceSegmentTool } from '../components/PathNetwork/ReferenceSegmentTool'
 import { usePathNetwork } from '../components/PathNetwork/usePathNetwork'
+import { attachFloorDisplay, detachFloorDisplay, placeFloorDisplay, removeFloorDisplayPlacement } from '../API/floorDisplay'
+import { DisplayAttachmentPanel } from '../components/FloorDisplay/DisplayAttachmentPanel'
+import { FloorDisplayLayer } from '../components/FloorDisplay/FloorDisplayLayer'
+import { useMapFloorDisplays } from '../components/FloorDisplay/useMapFloorDisplays'
 import { ConnectionLayer } from '../components/FloorMap/ConnectionLayer'
 import { MapCanvas } from '../components/FloorMap/MapCanvas'
 import { MapSelector } from '../components/FloorMap/MapSelector'
@@ -76,10 +80,15 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
   const [highlightParts, setHighlightParts] = useState(false)
   const [focusTarget, setFocusTarget] = useState<AttachTarget>()
   const [pathError, setPathError] = useState<string>()
+  // Feature 027: floor displays as an additional, optional layer; nothing of the existing layers changes.
+  const [showDisplays, setShowDisplays] = useState(false)
+  const [placingDisplayId, setPlacingDisplayId] = useState<string>()
+  const [attachingDisplayId, setAttachingDisplayId] = useState<string>()
 
   const selectedId = mapId ?? maps?.[0]?.id
   const paths = usePathNetwork(selectedId, showPaths)
   const pathEditing = showPaths && canEditPaths
+  const floorDisplays = useMapFloorDisplays(selectedId, showDisplays)
   // Only show the detail that belongs to the current selection; a stale one is dropped without an effect.
   const detail = loaded?.id === selectedId ? loaded : undefined
   const unplaced = loadedUnplaced?.mapId === selectedId ? loadedUnplaced?.rooms : undefined
@@ -173,8 +182,24 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
     setAttachTarget(target)
   }
 
+  async function runDisplay(action: () => Promise<unknown>) {
+    setPathError(undefined)
+    try {
+      await action()
+      floorDisplays.reload()
+    } catch (err) {
+      setPathError(formatApiError(err))
+    }
+  }
+
   function handleWaypointClick(waypointId: string) {
     if (!pathEditing || !selectedId) return
+    if (attachingDisplayId) {
+      const displayId = attachingDisplayId
+      setAttachingDisplayId(undefined)
+      void runDisplay(() => attachFloorDisplay(selectedId, displayId, waypointId))
+      return
+    }
     if (pathTool === 'connect') {
       if (!pendingFromId) {
         setPendingFromId(waypointId)
@@ -221,6 +246,12 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
 
   async function handlePlace(position: Position) {
     if (!selectedId) return
+    if (placingDisplayId) {
+      const displayId = placingDisplayId
+      setPlacingDisplayId(undefined)
+      void runDisplay(() => placeFloorDisplay(selectedId, displayId, position))
+      return
+    }
     if (pathEditing && pathTool === 'add') {
       void runPath(() => addWaypoint(selectedId, position))
       return
@@ -330,7 +361,7 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
           editable={canPlace}
           activeRoomId={activeRoomId}
           placementActive={
-            activeConnectionId !== undefined || (pathEditing && (pathTool === 'add' || pathTool === 'reference'))
+            activeConnectionId !== undefined || placingDisplayId !== undefined || (pathEditing && (pathTool === 'add' || pathTool === 'reference'))
           }
           onPlace={(position) => void handlePlace(position)}
           onMove={canPlace ? (roomId, position) => void applyPlacement(roomId, position) : undefined}
@@ -345,6 +376,13 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
                 selectConnection(undefined)
                 navigate(`${base}/${id}`)
               }}
+            />
+          )}
+          {showDisplays && floorDisplays.displays && (
+            <FloorDisplayLayer
+              displays={floorDisplays.displays.placed}
+              waypoints={paths.network?.waypoints}
+              activeId={placingDisplayId ?? attachingDisplayId}
             />
           )}
           {showPaths && paths.network && (
@@ -413,6 +451,37 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
                 </>
               )}
             </>
+          )}
+        </section>
+      )}
+      {detail && (
+        <section aria-label="Etagen-Displays" className="map-paths">
+          <h2>Etagen-Displays</h2>
+          <label>
+            <input
+              type="checkbox"
+              checked={showDisplays}
+              onChange={(event) => {
+                setShowDisplays(event.target.checked)
+                setPlacingDisplayId(undefined)
+                setAttachingDisplayId(undefined)
+              }}
+            />{' '}
+            Displays anzeigen
+          </label>
+          {showDisplays && floorDisplays.error && <ErrorMessage>{floorDisplays.error}</ErrorMessage>}
+          {showDisplays && floorDisplays.displays && (
+            <DisplayAttachmentPanel
+              displays={floorDisplays.displays}
+              canEdit={canManageMaps}
+              canAttach={pathEditing}
+              placingId={placingDisplayId}
+              attachingId={attachingDisplayId}
+              onPlace={(id) => { setAttachingDisplayId(undefined); setPlacingDisplayId(id) }}
+              onAttach={(id) => { setPlacingDisplayId(undefined); setAttachingDisplayId(id) }}
+              onDetach={(id) => void runDisplay(() => detachFloorDisplay(detail.id, id))}
+              onRemove={(id) => void runDisplay(() => removeFloorDisplayPlacement(detail.id, id))}
+            />
           )}
         </section>
       )}

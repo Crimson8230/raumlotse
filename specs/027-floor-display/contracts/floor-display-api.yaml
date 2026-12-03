@@ -1,0 +1,187 @@
+openapi: 3.0.3
+info:
+  title: Raumlotse – Etagen-Display (Feature 027)
+  version: 1.0.0
+  description: |
+    Neue Endpunkte. Bestehende Verträge (023 Wegenetz, 024 Routing, 026 Display) bleiben unverändert.
+    Alle Texte der Oberfläche sind deutsch; Fehlerform wie bisher (`Problem`).
+paths:
+  /api/floor-display:
+    get:
+      summary: Feed der Etage des Displays (öffentlich, Token im Header)
+      description: |
+        Authentifizierung nur über `Authorization: Bearer <token>`. Der Token steht in der Adresse der Seite im Fragment
+        (`/display/floor#token=…`), nie in der Abfragezeichenfolge. Fehlender, ungültiger, widerrufener oder rotierter
+        Token: immer dieselbe 401-Antwort. Rate-Limit über `DisplayRequestGuard` (429).
+      security: [{ displayBearer: [] }]
+      responses:
+        '200':
+          description: Feed; `Cache-Control: no-store`
+          content: { application/json: { schema: { $ref: '#/components/schemas/FloorDisplayFeed' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/admin/floors/{floorId}/displays:
+    parameters: [{ $ref: '#/components/parameters/floorId' }]
+    get:
+      summary: Displays einer Etage mit Token- und Wegstatus (ADMIN)
+      responses:
+        '200': { description: Liste, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/FloorDisplay' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      summary: Display anlegen (ADMIN)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FloorDisplayRequest' } } } }
+      responses:
+        '201': { description: angelegt, content: { application/json: { schema: { $ref: '#/components/schemas/FloorDisplay' } } } }
+        '409': { description: Name auf dieser Etage schon vergeben }
+        '422': { description: Ungültiger Name (leer, > 80 Zeichen) }
+  /api/admin/floor-displays/{displayId}:
+    parameters: [{ $ref: '#/components/parameters/displayId' }]
+    put:
+      summary: Display umbenennen (ADMIN)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FloorDisplayRequest' } } } }
+      responses: { '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/FloorDisplay' } } } }, '404': { $ref: '#/components/responses/NotFound' }, '409': { description: Name vergeben } }
+    delete:
+      summary: Display samt Token, Platzierung, Anbindung löschen (ADMIN); Bestandsdaten der Karte bleiben
+      responses: { '204': { description: gelöscht }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/admin/floor-displays/{displayId}/token:
+    parameters: [{ $ref: '#/components/parameters/displayId' }]
+    get:
+      summary: Tokenstatus (ADMIN); nie das Secret
+      responses: { '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/FloorDisplayToken' } } } } }
+    put:
+      summary: Token anlegen oder rotieren (ADMIN); Secret nur in dieser Antwort, danach nie wieder
+      responses: { '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/FloorDisplayToken' } } } } }
+    delete:
+      summary: Token widerrufen (ADMIN)
+      responses: { '204': { description: widerrufen } }
+  /api/maps/{mapId}/floor-displays:
+    parameters: [{ $ref: '#/components/parameters/mapId' }]
+    get:
+      summary: Platzierte Displays der Karte und nicht platzierte Displays der Etage (READ)
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/MapFloorDisplays' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/maps/{mapId}/floor-displays/{displayId}/placement:
+    parameters: [{ $ref: '#/components/parameters/mapId' }, { $ref: '#/components/parameters/displayId' }]
+    put:
+      summary: Display auf der Karte platzieren oder verschieben (MAP_MANAGE); ändert sonst nichts
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Position' } } } }
+      responses:
+        '200': { description: verschoben (Anbindung bleibt) }
+        '201': { description: neu platziert }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Karte gehört nicht zur Etage des Displays }
+        '422': { description: Position außerhalb 0..1 }
+    delete:
+      summary: Platzierung entfernen (löst die Anbindung mit) (MAP_MANAGE)
+      responses: { '204': { description: entfernt }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/maps/{mapId}/floor-displays/{displayId}/path-attachment:
+    parameters: [{ $ref: '#/components/parameters/mapId' }, { $ref: '#/components/parameters/displayId' }]
+    put:
+      summary: Display an einen Wegpunkt dieser Karte anbinden (MAP_MANAGE)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [waypointId], properties: { waypointId: { type: string, format: uuid } } } } } }
+      responses:
+        '200': { description: neu angebunden }
+        '201': { description: angebunden }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Display nicht auf dieser Karte platziert oder Wegpunkt auf anderer Karte }
+    delete:
+      summary: Anbindung lösen (MAP_MANAGE)
+      responses: { '204': { description: gelöst }, '404': { $ref: '#/components/responses/NotFound' } }
+components:
+  securitySchemes:
+    displayBearer: { type: http, scheme: bearer }
+  parameters:
+    floorId: { name: floorId, in: path, required: true, schema: { type: string, format: uuid } }
+    mapId: { name: mapId, in: path, required: true, schema: { type: string, format: uuid } }
+    displayId: { name: displayId, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Unauthorized: { description: 'Einheitlich "Nicht autorisiert." mit Code DISPLAY_UNAUTHORIZED', content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+    RateLimited: { description: Zu viele Anfragen (Retry-After), content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+    NotFound: { description: Nicht gefunden, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  schemas:
+    Problem: { type: object, required: [status, title, detail], properties: { status: { type: integer }, title: { type: string }, detail: { type: string }, code: { type: string } } }
+    Position: { type: object, required: [x, y], properties: { x: { type: number, minimum: 0, maximum: 1 }, y: { type: number, minimum: 0, maximum: 1 } } }
+    FloorDisplayRequest: { type: object, required: [name], properties: { name: { type: string, minLength: 1, maxLength: 80 } } }
+    PathStatus: { type: string, enum: [OK, NOT_PLACED, NOT_ATTACHED, NO_ORIENTATION, SCALE_MISSING] }
+    FloorDisplayToken:
+      type: object
+      required: [active]
+      properties:
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time, nullable: true }
+        lastUsedAt: { type: string, format: date-time, nullable: true }
+        secret: { type: string, nullable: true, description: 'Nur direkt nach Anlage/Rotation; sonst null' }
+    FloorDisplay:
+      type: object
+      required: [id, floorId, name, pathStatus, token]
+      properties:
+        id: { type: string, format: uuid }
+        floorId: { type: string, format: uuid }
+        buildingName: { type: string }
+        floorName: { type: string }
+        name: { type: string }
+        mapId: { type: string, format: uuid, nullable: true, description: 'Karte der Platzierung, falls platziert' }
+        pathStatus: { $ref: '#/components/schemas/PathStatus' }
+        token: { $ref: '#/components/schemas/FloorDisplayToken' }
+    MapFloorDisplays:
+      type: object
+      required: [placed, unplaced]
+      properties:
+        placed:
+          type: array
+          items:
+            type: object
+            required: [id, name, x, y, pathStatus]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              x: { type: number }
+              y: { type: number }
+              waypointId: { type: string, format: uuid, nullable: true }
+              pathStatus: { $ref: '#/components/schemas/PathStatus' }
+        unplaced:
+          type: array
+          items: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } }
+    Direction: { type: string, enum: [STRAIGHT, FRONT_RIGHT, RIGHT, BACK_RIGHT, BEHIND, BACK_LEFT, LEFT, FRONT_LEFT] }
+    FloorDisplayFeed:
+      type: object
+      required: [buildingName, floorName, generatedAt, display, rooms]
+      properties:
+        buildingName: { type: string }
+        floorName: { type: string }
+        generatedAt: { type: string, format: date-time }
+        display:
+          type: object
+          required: [name, pathStatus]
+          properties: { name: { type: string }, pathStatus: { $ref: '#/components/schemas/PathStatus' } }
+        rooms:
+          type: array
+          description: Aktive Räume dieser Etage, nach Name natürlich sortiert (A.2 vor A.10); nie Räume anderer Etagen
+          items:
+            type: object
+            required: [roomId, name, status]
+            properties:
+              roomId: { type: string, format: uuid }
+              name: { type: string }
+              status: { type: string, enum: [AVAILABLE, RESERVED, OCCUPIED] }
+              current: { $ref: '#/components/schemas/EventSlot', nullable: true }
+              next: { $ref: '#/components/schemas/EventSlot', nullable: true }
+              route:
+                type: object
+                nullable: true
+                description: Fehlt, wenn keine Wegangabe möglich (dann `routeReason`)
+                required: [direction, meters, seconds]
+                properties:
+                  direction: { $ref: '#/components/schemas/Direction' }
+                  meters: { type: number, description: 'auf 0,1 gerundet, wie 024' }
+                  seconds: { type: integer, description: 'meters / 1,2 m/s gerundet, wie 024' }
+              routeReason: { type: string, nullable: true, enum: [ROOM_NOT_ATTACHED, UNREACHABLE, SCALE_MISSING, NO_ORIENTATION, NOT_PLACED, NOT_ATTACHED] }
+    EventSlot:
+      type: object
+      required: [start, end]
+      description: Nur Titel und Zeiten; niemals Personen, Notizen oder Geräte
+      properties:
+        title: { type: string, nullable: true, description: 'null = kein öffentlicher Titel (Anzeige: "belegt")' }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }

@@ -50,7 +50,7 @@ public class DisplayTokenService {
         }
     }
 
-    private static String newSecret() {
+    static String newSecret() {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

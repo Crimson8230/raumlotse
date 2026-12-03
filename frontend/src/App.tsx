@@ -10,6 +10,8 @@ import RoomFormPage from './pages/RoomFormPage'
 import RoomDetailPage from './pages/RoomDetailPage'
 import RoomDisplayPage from './pages/RoomDisplayPage'
 import DoorSignPage from './pages/DoorSignPage'
+import FloorDisplayPage from './pages/FloorDisplayPage'
+import FloorDisplaysAdminPage from './pages/FloorDisplaysAdminPage'
 import { RequireAdminMode } from './auth/RequireAdminMode'
 import UserRoleListPage from './pages/UserRoleListPage'
 import UserRolePage from './pages/UserRolePage'
@@ -51,6 +53,8 @@ function App() {
         <Route path="/hilfe" element={<HelpRoute />} />
         {/* Feature 026: kiosk browsers show a door sign by display token (URL fragment), without a session. */}
         <Route path="/display/sign" element={<DoorSignPage />} />
+        {/* Feature 027: floor overview for a normal screen, same token mechanism. */}
+        <Route path="/display/floor" element={<FloorDisplayPage />} />
 
         <Route element={<RequireAuth />}>
           <Route path="/" element={<HomePage />} />
@@ -90,6 +94,7 @@ function App() {
             </Route>
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="displays" element={<DisplayDevicesPage />} />
+            <Route path="floor-displays" element={<FloorDisplaysAdminPage />} />
           </Route>
 
           {/* Addresses before feature 013 */}

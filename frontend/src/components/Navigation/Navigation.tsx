@@ -31,6 +31,7 @@ const adminItems: (NavItem & { rights?: PermissionCode[]; adminOnly?: boolean })
   { label: 'Benutzerrollen', path: '/admin/users', icon: Users, adminOnly: true },
   { label: 'Rollenrechte', path: '/admin/roles', icon: ShieldCheck, adminOnly: true },
   { label: 'Displays', path: '/admin/displays', icon: Tv, adminOnly: true },
+  { label: 'Etagen-Displays', path: '/admin/floor-displays', icon: Tv, adminOnly: true },
   { label: 'Systemeinstellungen', path: '/admin/settings', icon: Settings, adminOnly: true },
 ]
 
