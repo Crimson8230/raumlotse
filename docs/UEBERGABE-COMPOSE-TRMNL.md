@@ -1,6 +1,6 @@
 # Übergabe: Anpassungen für das TRMNL-Türschild (Feature 026) im AWS-Setup
 
-Grundlage ist das `docker-compose.yml` und die Beschreibung des Aufbaus:
+Für die Person, die das AWS-Setup betreibt. Grundlage ist das zugesandte `docker-compose.yml` und die Beschreibung des Aufbaus:
 
 - **EC2:** `docker compose` mit `db` (Postgres) und `backend` (Image aus ECR, `…/raumlotse-backend:latest`)
 - **S3:** das Frontend als statische Dateien
@@ -19,7 +19,7 @@ aws ecr get-login-password --region eu-north-1 | docker login --username AWS --p
 docker push 566255311557.dkr.ecr.eu-north-1.amazonaws.com/raumlotse-backend:latest
 ```
 
-Falls das Image bisher über eine Pipeline gebaut wird, diese verwenden. Das Backend enthält neu: Datenbank-Migration, Schriften und eine QR-Bibliothek.
+Falls das Image bisher über eine Pipeline gebaut wird, diese verwenden. Das Backend enthält neu: Datenbank-Migration `V22` (legt Tabellen und eine Spalte an, löscht nichts), Schriften und eine QR-Bibliothek.
 
 ## 2. Compose-File und `.env` auf dem EC2
 
@@ -45,6 +45,7 @@ Dann auf dem EC2:
 ```bash
 docker compose pull backend
 docker compose up -d backend
+docker compose logs backend | grep -i "version \"22\""     # Migration V22 wurde ausgeführt
 ```
 
 ## 3. Frontend neu bauen und nach S3 hochladen
