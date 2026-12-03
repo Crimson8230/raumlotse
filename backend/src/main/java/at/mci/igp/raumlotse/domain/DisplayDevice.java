@@ -60,6 +60,7 @@ public class DisplayDevice {
     public String getDeviceId() { return deviceId; }
     public String getFriendlyId() { return friendlyId; }
     public String getAccessTokenHash() { return accessTokenHash; }
+    public void setAccessTokenHash(String hash) { this.accessTokenHash = hash; }
     public UUID getRoomId() { return roomId; }
     public void setRoomId(UUID roomId) { this.roomId = roomId; }
     public Instant getLastSeenAt() { return lastSeenAt; }

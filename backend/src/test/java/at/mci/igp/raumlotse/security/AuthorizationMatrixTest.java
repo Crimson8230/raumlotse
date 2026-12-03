@@ -29,13 +29,38 @@ class AuthorizationMatrixTest {
                 String route = (prefix + path(mapping)).replaceAll("\\{[^}]+}", "example-id");
                 for (var verb : mapping.method()) {
                     String key = verb.name() + " " + route;
-                    if (List.of("GET /api/health", "GET /api/auth/csrf", "POST /api/auth/login").contains(key))
+                    if (List.of("GET /api/health", "GET /api/auth/csrf", "POST /api/auth/login").contains(key)
+                            || PUBLIC_DISPLAY_ENDPOINTS.contains(key))
                         continue;
                     if (RoleAccessFilter.classify(verb.name(), route) == null) missing.add(key);
                 }
             }
         }
         assertThat(missing).isEmpty();
+    }
+
+    /**
+     * Feature 026: endpoints without session and role. Each one authenticates by its own header token inside its
+     * controller (display token, device access token, or an unguessable image name; the short link only redirects).
+     * Adding an entry here is a security decision.
+     */
+    private static final List<String> PUBLIC_DISPLAY_ENDPOINTS = List.of("GET /api/setup", "GET /api/display",
+            "GET /api/display/image/example-id", "POST /api/log", "GET /api/door-sign", "GET /c/example-id");
+
+    @Test void publicDisplayEndpointsHaveNoRoleRuleSoTheyCannotBeMistakenForUserActions() {
+        for (String endpoint : PUBLIC_DISPLAY_ENDPOINTS) {
+            String[] parts = endpoint.split(" ");
+            assertThat(RoleAccessFilter.classify(parts[0], parts[1])).as(endpoint).isNull();
+        }
+    }
+
+    @Test void displayAdministrationIsAdminOnly() {
+        var admin = new RoleAccessFilter.Rule(null, true);
+        assertThat(RoleAccessFilter.classify("GET", "/api/admin/display-devices")).isEqualTo(admin);
+        assertThat(RoleAccessFilter.classify("PUT", "/api/admin/display-devices/example-id/room")).isEqualTo(admin);
+        assertThat(RoleAccessFilter.classify("DELETE", "/api/admin/display-devices/example-id/room")).isEqualTo(admin);
+        assertThat(RoleAccessFilter.classify("PUT", "/api/admin/rooms/example-id/display-token")).isEqualTo(admin);
+        assertThat(RoleAccessFilter.classify("DELETE", "/api/admin/rooms/example-id/display-token")).isEqualTo(admin);
     }
 
     @Test void favoriteRoomsOfTheCurrentUserNeedReadPermission() {
