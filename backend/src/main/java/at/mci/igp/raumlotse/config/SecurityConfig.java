@@ -43,7 +43,7 @@ public class SecurityConfig {
                         throws Exception {
                 var accountFilter = new CurrentAccountFilter(accounts.getIfAvailable(), objectMapper);
                 return http
-                                .csrf(Customizer.withDefaults())
+                                .csrf(csrf -> csrf.ignoringRequestMatchers(org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/log")))
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                                 .formLogin(form -> form.disable())
@@ -58,6 +58,11 @@ public class SecurityConfig {
                                                 .requestMatchers("/api/health").permitAll()
                                                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                                                // Feature 026: devices and the door-sign feed authenticate by their own header
+                                                // token inside the controllers; they have no session and no CSRF token.
+                                                .requestMatchers(HttpMethod.GET, "/api/setup", "/api/display",
+                                                                "/api/display/image/*", "/api/door-sign", "/c/*").permitAll()
+                                                .requestMatchers(HttpMethod.POST, "/api/log").permitAll()
                                                 .anyRequest().authenticated())
                                 .exceptionHandling(errors -> errors
                                                 .authenticationEntryPoint(authenticationEntryPoint(objectMapper))
