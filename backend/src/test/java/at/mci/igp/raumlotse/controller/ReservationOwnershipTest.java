@@ -40,7 +40,7 @@ class ReservationOwnershipTest {
         var controller = new ReservationController(service, roles);
         UUID roomId = UUID.randomUUID();
         var request = new ReservationCreateRequest(Instant.now().plusSeconds(3600), Instant.now().plusSeconds(7200),
-                UUID.randomUUID(), 1, List.of(), null, "attacker supplied name");
+                UUID.randomUUID(), 1, List.of(), null, "attacker supplied name", "Testveranstaltung");
         var user = new AuthenticatedUser(UUID.randomUUID(), "Verified owner");
 
         controller.createReservation(roomId, request, signedIn(user));

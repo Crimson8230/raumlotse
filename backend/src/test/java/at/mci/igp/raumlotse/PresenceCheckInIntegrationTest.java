@@ -101,7 +101,7 @@ class PresenceCheckInIntegrationTest extends AbstractIntegrationTest {
         UUID first = TestActors.create(jdbc, reservationService, room.getId(), firstRequest).id();
         ReservationCreateRequest secondRequest = new ReservationCreateRequest(
                 firstRequest.endTime(), firstRequest.endTime().plus(1, ChronoUnit.HOURS),
-                firstRequest.seatingArrangementId(), 2, List.of(), null, "Second Group");
+                firstRequest.seatingArrangementId(), 2, List.of(), null, "Second Group", "Testveranstaltung");
         UUID second = TestActors.create(jdbc, reservationService, room.getId(), secondRequest).id();
 
         moveTo(first, Instant.now().minus(2, ChronoUnit.MINUTES), Instant.now().plus(30, ChronoUnit.MINUTES));
@@ -237,7 +237,7 @@ class PresenceCheckInIntegrationTest extends AbstractIntegrationTest {
     private static ReservationCreateRequest bookingRequest(Room room, String reservedFor) {
         Instant start = Instant.now().plus(2, ChronoUnit.HOURS);
         return new ReservationCreateRequest(start, start.plus(1, ChronoUnit.HOURS),
-                room.getSeatingArrangements().get(0).getId(), 2, List.of(), null, reservedFor);
+                room.getSeatingArrangements().get(0).getId(), 2, List.of(), null, reservedFor, "Testveranstaltung");
     }
 
     /** Bookings can only be created in the future; tests shift them to the moment they need afterwards. */

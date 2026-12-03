@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
@@ -18,6 +19,8 @@ public record ReservationCreateRequest(
         List<UUID> additionalEquipmentTypeIds,
         @Size(max = 2000) String note,
         @NotBlank @Size(max = 255) String reservedFor,
+        @NotBlank @Size(max = 100) @Pattern(regexp = "[^\\p{Cc}]*", message = "darf keine Steuerzeichen oder Zeilenumbrüche enthalten")
+        String eventTitle,
         Boolean emailNotification) {
 
     @JsonCreator
@@ -32,9 +35,10 @@ public record ReservationCreateRequest(
             Integer expectedAttendees,
             List<UUID> additionalEquipmentTypeIds,
             String note,
-            String reservedFor) {
+            String reservedFor,
+            String eventTitle) {
         this(startTime, endTime, seatingArrangementId, expectedAttendees, additionalEquipmentTypeIds, note,
-                reservedFor, Boolean.FALSE);
+                reservedFor, eventTitle, Boolean.FALSE);
     }
 
     public String createdBy() {

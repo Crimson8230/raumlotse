@@ -81,7 +81,7 @@ class OccupancyRepositoryIntegrationTest extends AbstractIntegrationTest {
                 .plus(creationSlot++, ChronoUnit.DAYS);
         var created = TestActors.create(jdbc, reservationService, room.getId(), new ReservationCreateRequest(
                 createStart, createStart.plus(1, ChronoUnit.HOURS), room.getSeatingArrangements().get(0).getId(),
-                attendees, List.of(), null, "Test"));
+                attendees, List.of(), null, "Test", "Testveranstaltung"));
         jdbc.update("update reservation set start_time = ?, end_time = ?, status = ?, checked_in_at = ? where id = ?",
                 Timestamp.from(start), Timestamp.from(end), status.name(),
                 checkedInAt == null ? null : Timestamp.from(checkedInAt), created.id());

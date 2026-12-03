@@ -35,7 +35,7 @@ class ReservationPermissionIntegrationTest extends MapIntegrationSupport {
                         .with(actor(owner)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"startTime":"%s","endTime":"%s","seatingArrangementId":"%s",
-                                 "expectedAttendees":5,"reservedFor":"Private guest","note":"private note"}
+                                 "expectedAttendees":5,"reservedFor":"Private guest","note":"private note","eventTitle":"Testveranstaltung"}
                                 """.formatted(start, start.plus(1, ChronoUnit.HOURS), arrangement)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(body, "$.id"));

@@ -356,7 +356,7 @@ class RoomSearchIntegrationTest extends AbstractIntegrationTest {
         java.time.Instant twelve = ten.plusSeconds(7200);
         java.time.Instant thirteen = ten.plusSeconds(10800);
         var booking = TestActors.create(jdbc, reservationService, a40.getId(), new at.mci.igp.raumlotse.dto.ReservationCreateRequest(
-                ten, twelve, a40.getSeatingArrangements().get(0).getId(), 10, List.of(), null, "Test"));
+                ten, twelve, a40.getSeatingArrangements().get(0).getId(), 10, List.of(), null, "Test", "Testveranstaltung"));
 
         assertThat(ownResultIds(window(eleven, thirteen))).containsExactly(c120.getId(), b15.getId());
         assertThat(ownResultIds(window(twelve, thirteen))).containsExactly(a40.getId(), c120.getId(), b15.getId());

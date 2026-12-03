@@ -85,6 +85,6 @@ class PresenceCheckInMigrationIntegrationTest extends AbstractIntegrationTest {
         Instant start = Instant.now().plus(2, ChronoUnit.HOURS);
         return TestActors.create(jdbc, reservations, roomId, new ReservationCreateRequest(
                 start, start.plus(1, ChronoUnit.HOURS), arrangementId, 2, List.of(), null,
-                "Migration Check")).id();
+                "Migration Check", "Testveranstaltung")).id();
     }
 }

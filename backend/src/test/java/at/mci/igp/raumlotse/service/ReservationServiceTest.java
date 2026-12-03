@@ -113,7 +113,7 @@ class ReservationServiceTest {
         Instant start = Instant.now().plus(1, ChronoUnit.DAYS);
         Instant end = start.plus(2, ChronoUnit.HOURS);
         ReservationCreateRequest request = new ReservationCreateRequest(
-                start, end, seatingArrangementId, 25, List.of(), "Team Sync", "Jane Doe");
+                start, end, seatingArrangementId, 25, List.of(), "Team Sync", "Jane Doe", "Testveranstaltung");
 
         when(roomRepository.findByIdForUpdate(roomId)).thenReturn(Optional.of(activeRoom));
         when(reservationRepository.findConflictingReservations(roomId, start, end)).thenReturn(List.of());
@@ -138,7 +138,7 @@ class ReservationServiceTest {
         Instant start = Instant.now().plus(1, ChronoUnit.DAYS);
         Instant end = start.plus(2, ChronoUnit.HOURS);
         ReservationCreateRequest request = new ReservationCreateRequest(
-                start, end, seatingArrangementId, 25, List.of(), null, "Jane Doe");
+                start, end, seatingArrangementId, 25, List.of(), null, "Jane Doe", "Testveranstaltung");
 
         when(roomRepository.findByIdForUpdate(roomId)).thenReturn(Optional.of(activeRoom));
         Reservation existing = new Reservation();
@@ -154,7 +154,7 @@ class ReservationServiceTest {
         Instant start = Instant.now().plus(1, ChronoUnit.DAYS);
         Instant end = start.plus(1, ChronoUnit.HOURS);
         ReservationCreateRequest request = new ReservationCreateRequest(
-                start, end, seatingArrangementId, 25, List.of(), null, "Jane Doe");
+                start, end, seatingArrangementId, 25, List.of(), null, "Jane Doe", "Testveranstaltung");
 
         when(roomRepository.findByIdForUpdate(roomId)).thenReturn(Optional.of(activeRoom));
         // Half-open interval [start, end) means no conflict if existing end == new start or existing start == new end
@@ -176,7 +176,7 @@ class ReservationServiceTest {
         Instant end = start.plus(2, ChronoUnit.HOURS);
         // maxCapacity is 40, requested is 45
         ReservationCreateRequest request = new ReservationCreateRequest(
-                start, end, seatingArrangementId, 45, List.of(), null, "Jane Doe");
+                start, end, seatingArrangementId, 45, List.of(), null, "Jane Doe", "Testveranstaltung");
 
         when(roomRepository.findByIdForUpdate(roomId)).thenReturn(Optional.of(activeRoom));
 
@@ -191,7 +191,7 @@ class ReservationServiceTest {
         Instant start = Instant.now().plus(1, ChronoUnit.DAYS);
         Instant end = start.plus(2, ChronoUnit.HOURS);
         ReservationCreateRequest request = new ReservationCreateRequest(
-                start, end, seatingArrangementId, 20, List.of(), null, "Jane Doe");
+                start, end, seatingArrangementId, 20, List.of(), null, "Jane Doe", "Testveranstaltung");
 
         when(roomRepository.findByIdForUpdate(roomId)).thenReturn(Optional.of(activeRoom));
 
@@ -205,7 +205,7 @@ class ReservationServiceTest {
         Instant pastStart = fixedNow.minus(1, ChronoUnit.HOURS);
         Instant end = fixedNow.plus(1, ChronoUnit.HOURS);
         ReservationCreateRequest request = new ReservationCreateRequest(
-                pastStart, end, seatingArrangementId, 20, List.of(), null, "Jane Doe");
+                pastStart, end, seatingArrangementId, 20, List.of(), null, "Jane Doe", "Testveranstaltung");
 
         assertThatThrownBy(() -> reservationService.createReservation(roomId, request, TestActors.creatorOf(request)))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -217,7 +217,7 @@ class ReservationServiceTest {
         Instant start = Instant.now().plus(2, ChronoUnit.HOURS);
         Instant end = Instant.now().plus(1, ChronoUnit.HOURS);
         ReservationCreateRequest request = new ReservationCreateRequest(
-                start, end, seatingArrangementId, 20, List.of(), null, "Jane Doe");
+                start, end, seatingArrangementId, 20, List.of(), null, "Jane Doe", "Testveranstaltung");
 
         assertThatThrownBy(() -> reservationService.createReservation(roomId, request, TestActors.creatorOf(request)))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -273,7 +273,7 @@ class ReservationServiceTest {
         Instant start = Instant.now().plus(1, ChronoUnit.DAYS);
         Instant end = start.plus(2, ChronoUnit.HOURS);
         ReservationCreateRequest request = new ReservationCreateRequest(
-                start, end, seatingArrangementId, 20, List.of(deactId), null, "Jane Doe");
+                start, end, seatingArrangementId, 20, List.of(deactId), null, "Jane Doe", "Testveranstaltung");
 
         when(roomRepository.findByIdForUpdate(roomId)).thenReturn(Optional.of(activeRoom));
         when(reservationRepository.findConflictingReservations(eq(roomId), any(), any())).thenReturn(List.of());
@@ -295,7 +295,7 @@ class ReservationServiceTest {
         Instant start = Instant.now().plus(1, ChronoUnit.DAYS);
         Instant end = start.plus(2, ChronoUnit.HOURS);
         ReservationCreateRequest request = new ReservationCreateRequest(
-                start, end, seatingArrangementId, 20, List.of(micId), null, "Jane Doe");
+                start, end, seatingArrangementId, 20, List.of(micId), null, "Jane Doe", "Testveranstaltung");
 
         when(roomRepository.findByIdForUpdate(roomId)).thenReturn(Optional.of(activeRoom));
         when(reservationRepository.findConflictingReservations(eq(roomId), any(), any())).thenReturn(List.of());
@@ -339,6 +339,7 @@ class ReservationServiceTest {
         setField(r, "status", ReservationStatus.RESERVED);
         setField(r, "expectedAttendees", 20);
         setField(r, "createdBy", "Alice");
+        setField(r, "eventTitle", "Altveranstaltung");
         setField(r, "createdAt", Instant.now());
 
         when(reservationRepository.findById(resId)).thenReturn(Optional.of(r));
@@ -359,6 +360,7 @@ class ReservationServiceTest {
         setField(r, "room", activeRoom);
         setField(r, "seatingArrangement", seatingArrangement); // capacity 40
         setField(r, "status", ReservationStatus.RESERVED);
+        setField(r, "eventTitle", "Altveranstaltung");
 
         when(reservationRepository.findById(resId)).thenReturn(Optional.of(r));
 
@@ -811,7 +813,7 @@ class ReservationServiceTest {
     void createdReservationRecordsTheCreatorIdentity() {
         Instant start = fixedNow.plus(1, ChronoUnit.DAYS);
         ReservationCreateRequest request = new ReservationCreateRequest(
-                start, start.plus(1, ChronoUnit.HOURS), seatingArrangementId, 5, List.of(), null, "Guest");
+                start, start.plus(1, ChronoUnit.HOURS), seatingArrangementId, 5, List.of(), null, "Guest", "Testveranstaltung");
         var creator = new at.mci.igp.raumlotse.dto.AuthenticatedUser(UUID.randomUUID(), "Verified Name");
         when(roomRepository.findByIdForUpdate(roomId)).thenReturn(Optional.of(activeRoom));
         when(reservationRepository.findConflictingReservations(any(), any(), any())).thenReturn(List.of());

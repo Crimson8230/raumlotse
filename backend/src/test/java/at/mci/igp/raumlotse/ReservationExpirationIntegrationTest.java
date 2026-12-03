@@ -70,7 +70,7 @@ class ReservationExpirationIntegrationTest extends AbstractIntegrationTest {
                 10,
                 List.of(),
                 "Test unattended booking",
-                "organizer@example.com"));
+                "organizer@example.com", "Testveranstaltung"));
 
         assertThat(created.status()).isEqualTo(ReservationStatus.RESERVED);
 
@@ -102,7 +102,7 @@ class ReservationExpirationIntegrationTest extends AbstractIntegrationTest {
                 5,
                 List.of(),
                 "Walk-in booking after expiration",
-                "walkin@example.com"));
+                "walkin@example.com", "Testveranstaltung"));
 
         assertThat(newBooking.status()).isEqualTo(ReservationStatus.RESERVED);
     }
@@ -122,7 +122,7 @@ class ReservationExpirationIntegrationTest extends AbstractIntegrationTest {
                 8,
                 List.of(),
                 "Active exemption meeting",
-                "organizer@example.com"));
+                "organizer@example.com", "Testveranstaltung"));
 
         // Activate reservation (simulating check-in)
         ReservationResponse activated = reservationService.activateReservation(created.id(), TestActors.ADMIN);
@@ -166,7 +166,7 @@ class ReservationExpirationIntegrationTest extends AbstractIntegrationTest {
                 10,
                 List.of(),
                 "Schedule expired meeting",
-                "organizer@example.com"));
+                "organizer@example.com", "Testveranstaltung"));
 
         // Age to past grace period and sweep to expire it
         var entity = reservationRepository.findById(created.id()).orElseThrow();
@@ -206,7 +206,7 @@ class ReservationExpirationIntegrationTest extends AbstractIntegrationTest {
                 5,
                 List.of(),
                 "Overlapping booking on expired slot",
-                "rebooker@example.com"));
+                "rebooker@example.com", "Testveranstaltung"));
         assertThat(overlappingBooking.status()).isEqualTo(ReservationStatus.RESERVED);
     }
 }
