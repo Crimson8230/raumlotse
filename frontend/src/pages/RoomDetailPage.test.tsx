@@ -84,7 +84,7 @@ beforeEach(() => {
 })
 
 describe('RoomDetailPage', () => {
-  it('shows the directions from the entrance below the room overview (feature 028)', async () => {
+  it('shows the directions from the entrance in the box at the top (feature 028)', async () => {
     rooms.getRoom.mockResolvedValue(sampleRoom())
     directions.getRoomDirections.mockResolvedValue({
       roomId: 'room-1', accessibleOnly: false, available: true, distanceMeters: 14, walkingSeconds: 12,
@@ -96,10 +96,16 @@ describe('RoomDetailPage', () => {
 
     renderComponent()
 
-    expect(await screen.findByRole('heading', { name: 'Weg vom Eingang' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Wegbeschreibung' })).toBeInTheDocument()
     expect(await screen.findByText('Gehen Sie 14 m geradeaus.')).toBeInTheDocument()
     expect(screen.getByText('Der Raum Room 101 liegt links.')).toBeInTheDocument()
     expect(directions.getRoomDirections).toHaveBeenCalledWith('room-1', false)
+    // building and floor share one line above the directions; the status is not shown here any more
+    const box = screen.getByRole('region', { name: 'Lage und Weg' })
+    expect(within(box).getByText('Main Building')).toBeInTheDocument()
+    expect(within(box).getByText('1st Floor')).toBeInTheDocument()
+    expect(within(box).queryByText('Status')).not.toBeInTheDocument()
+    expect(within(box).getByRole('heading', { name: 'Wegbeschreibung' })).toBeInTheDocument()
   })
 
   it('shows the favorite star next to the room name and toggles it (feature 017)', async () => {

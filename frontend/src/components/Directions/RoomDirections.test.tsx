@@ -30,7 +30,7 @@ describe('RoomDirections', () => {
     directions.getRoomDirections.mockResolvedValue(available)
     render(<RoomDirections roomId="r1" />)
 
-    expect(await screen.findByRole('heading', { name: 'Weg vom Eingang' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Wegbeschreibung' })).toBeInTheDocument()
     const items = within(await screen.findByRole('list')).getAllByRole('listitem')
     expect(items.map((li) => li.textContent)).toEqual([
       'Gehen Sie 10 m geradeaus.',
@@ -43,12 +43,23 @@ describe('RoomDirections', () => {
     expect(directions.getRoomDirections).toHaveBeenCalledWith('r1', false)
   })
 
+  it('shows the options as a button group with pressed states', async () => {
+    directions.getRoomDirections.mockResolvedValue(available)
+    render(<RoomDirections roomId="r1" />)
+    await screen.findByRole('list')
+    const group = screen.getByRole('group', { name: 'Darstellung der Wegbeschreibung' })
+    expect(within(group).getAllByRole('button')).toHaveLength(2)
+    expect(within(group).getByRole('button', { name: 'Kurzform (Stichworte)' })).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(within(group).getByRole('button', { name: 'Kurzform (Stichworte)' }))
+    expect(within(group).getByRole('button', { name: 'Kurzform (Stichworte)' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('switches to keywords', async () => {
     directions.getRoomDirections.mockResolvedValue(available)
     render(<RoomDirections roomId="r1" />)
     await screen.findByRole('list')
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Kurzform (Stichworte)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Kurzform (Stichworte)' }))
 
     expect(within(screen.getByRole('list')).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       '10 m geradeaus',
@@ -64,7 +75,7 @@ describe('RoomDirections', () => {
     await screen.findByRole('list')
 
     directions.getRoomDirections.mockResolvedValue({ ...available, accessibleOnly: true })
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Barrierefrei (nur Aufzüge)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Barrierefrei (nur Aufzüge)' }))
 
     await vi.waitFor(() => expect(directions.getRoomDirections).toHaveBeenLastCalledWith('r1', true))
   })
@@ -77,13 +88,13 @@ describe('RoomDirections', () => {
     directions.getRoomDirections.mockResolvedValue({
       roomId: 'r1', accessibleOnly: true, available: false, reason: 'NO_ACCESSIBLE_ROUTE', steps: [],
     })
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Barrierefrei (nur Aufzüge)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Barrierefrei (nur Aufzüge)' }))
 
     expect(await screen.findByText('Kein barrierefreier Weg gefunden.')).toBeInTheDocument()
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
     expect(screen.queryByText(/Minute/)).not.toBeInTheDocument()
     // the toggle stays so the visitor can switch back
-    expect(screen.getByRole('checkbox', { name: 'Barrierefrei (nur Aufzüge)' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Barrierefrei (nur Aufzüge)' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('shows an error when loading fails', async () => {

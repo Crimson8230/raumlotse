@@ -4,24 +4,26 @@ import { formatMinutes, reasonText, stepKeyword, stepSentence } from './directio
 import { useRoomDirections } from './useRoomDirections'
 import './RoomDirections.css'
 
-/** "Weg vom Eingang": walking directions from the building entrance to the room, with time (feature 028). */
+/** "Wegbeschreibung": walking directions from the building entrance to the room, with time (feature 028). */
 export function RoomDirections({ roomId }: { roomId: string }) {
   const [accessibleOnly, setAccessibleOnly] = useState(false)
   const [keywords, setKeywords] = useState(false)
   const { directions, error } = useRoomDirections(roomId, accessibleOnly)
 
   return (
-    <section className="panel room-directions" aria-labelledby="room-directions-title">
-      <h2 id="room-directions-title">Weg vom Eingang</h2>
-      <div className="room-directions__options">
-        <label>
-          <input type="checkbox" checked={accessibleOnly} onChange={(e) => setAccessibleOnly(e.target.checked)} />{' '}
-          Barrierefrei (nur Aufzüge)
-        </label>
-        <label>
-          <input type="checkbox" checked={keywords} onChange={(e) => setKeywords(e.target.checked)} />{' '}
-          Kurzform (Stichworte)
-        </label>
+    <section className="room-directions" aria-labelledby="room-directions-title">
+      <div className="room-directions__head">
+        <h2 id="room-directions-title">Wegbeschreibung</h2>
+        <div className="room-directions__group" role="group" aria-label="Darstellung der Wegbeschreibung">
+          <button type="button" aria-pressed={accessibleOnly} aria-label="Barrierefrei (nur Aufzüge)"
+            onClick={() => setAccessibleOnly((value) => !value)}>
+            Barrierefrei
+          </button>
+          <button type="button" aria-pressed={keywords} aria-label="Kurzform (Stichworte)"
+            onClick={() => setKeywords((value) => !value)}>
+            Kurzform
+          </button>
+        </div>
       </div>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {!error && !directions && <p role="status">Der Weg wird berechnet …</p>}

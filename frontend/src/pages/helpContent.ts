@@ -16,10 +16,10 @@ export const helpSections: HelpSection[] = [
     ],
   },
   {
-    heading: 'Weg vom Eingang zum Raum',
+    heading: 'Wegbeschreibung zum Raum',
     paragraphs: [
-      'In jedem Raum zeigt der Abschnitt „Weg vom Eingang“, wie Sie vom Eingang des Gebäudes zur Raumtür kommen: Schritt für Schritt mit Richtung, Strecke in Metern und der geschätzten Gehzeit. Die Kurzform zeigt dieselben Schritte als Stichworte.',
-      'Wenn Sie keine Treppen nutzen können, schalten Sie „Barrierefrei (nur Aufzüge)“ ein. Gibt es keinen solchen Weg, sagt die Seite das ausdrücklich. Fehlt der Weg, weil zum Beispiel der Eingang noch nicht festgelegt ist, steht der Grund an dieser Stelle.',
+      'In jedem Raum zeigt die „Wegbeschreibung“ oben im Raum, wie Sie vom Eingang des Gebäudes zur Raumtür kommen: Schritt für Schritt mit Richtung, Strecke in Metern und der geschätzten Gehzeit. Die Schaltfläche „Kurzform“ zeigt dieselben Schritte als Stichworte.',
+      'Wenn Sie keine Treppen nutzen können, schalten Sie „Barrierefrei“ ein (nur Aufzüge). Gibt es keinen solchen Weg, sagt die Seite das ausdrücklich. Fehlt der Weg, weil zum Beispiel der Eingang noch nicht festgelegt ist, steht der Grund an dieser Stelle.',
     ],
   },
   {

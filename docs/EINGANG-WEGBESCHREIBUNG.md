@@ -1,6 +1,6 @@
 # Eingang festlegen und Wegbeschreibung vom Eingang (Feature 028)
 
-In der Raumansicht steht der Abschnitt **„Weg vom Eingang“**: Schritte vom Haupteingang des Gebäudes bis zur Raumtür, mit Strecke in Metern und geschätzter Gehzeit. Damit das funktioniert, braucht jedes Gebäude **einen Eingang** auf der Karte des Erdgeschosses.
+In der Raumansicht steht der Abschnitt **„Wegbeschreibung“** (oben im Raum, unter Gebäude und Stockwerk): Schritte vom Haupteingang des Gebäudes bis zur Raumtür, mit Strecke in Metern und geschätzter Gehzeit. Damit das funktioniert, braucht jedes Gebäude **einen Eingang** auf der Karte des Erdgeschosses.
 
 ## Voraussetzungen
 
@@ -25,7 +25,7 @@ Regeln:
 
 - Schritte wie „Gehen Sie 25 m geradeaus.“, „Biegen Sie links ab und gehen Sie 12 m.“, „Nehmen Sie den Aufzug „Aufzug 1“ in die Etage „2. OG“.“ und am Ende „Der Raum A.101 liegt rechts.“ (die Türseite erscheint nur, wenn die Raummarkierung deutlich links oder rechts der letzten Laufrichtung liegt).
 - Gesamtstrecke und Gehzeit; sie stimmen mit der Routenberechnung des Türschilds und der Routen-Schnittstelle überein (Gehgeschwindigkeit 1,2 m/s, Treppe 15 s und Aufzug 30 s je Etagenwechsel).
-- Schalter **Barrierefrei (nur Aufzüge)** und **Kurzform (Stichworte)**.
+- Zwei Schaltflächen rechts neben der Überschrift: **Barrierefrei** (nur Aufzüge) und **Kurzform** (Stichworte).
 
 ## Wenn keine Beschreibung erscheint
 
