@@ -44,6 +44,10 @@ public class Room {
     @Column(name = "not_barrier_free", nullable = false)
     private boolean notBarrierFree;
 
+    /** Short code of the check-in link in the door sign QR code (feature 026); set only through the repository. */
+    @Column(name = "check_in_code", insertable = false, updatable = false)
+    private String checkInCode;
+
     @Version
     private Long version;
 
@@ -110,6 +114,10 @@ public class Room {
     /** Step-free reachable: ground floor or elevator in the building, unless explicitly excluded (FR-009). */
     public boolean isBarrierFreeReachable() {
         return (floor.isGroundFloor() || floor.getBuilding().hasElevator()) && !notBarrierFree;
+    }
+
+    public String getCheckInCode() {
+        return checkInCode;
     }
 
     public Long getVersion() {

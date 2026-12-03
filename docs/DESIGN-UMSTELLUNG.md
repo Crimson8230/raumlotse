@@ -85,3 +85,8 @@ Ausgelagert nach [`OFFENE-PUNKTE-013.md`](OFFENE-PUNKTE-013.md), weil sie nicht 
 - Veraltete Token-Aliase in `index.css` (`--color-success`, `--color-warning`, `--color-info`) bis alle Verwendungen umgestellt sind; nicht für neuen Code.
 - Test-First gilt auch für die Bausteine (Constitution I).
 - Beim Umbau der Seiten brechen Tests, die Texte und Rollen prüfen; Zeit zum Anpassen einplanen.
+
+
+## Türschild (Feature 026)
+
+Das Türschild ist nach dem Board „Türschild · E-Paper 800×480“ umgesetzt (Spec `specs/026-trmnl-display-token`): Kopfzeile Haus · Stockwerk, großer Raumname mit QR-Code rechts, Block „JETZT“, „Danach“, Tagesverlauf 08–20 Uhr mit Schraffur, Nachbarstreifen links und rechts. Abweichungen vom Board: keine Uhrzeit, kein Datum, keine „Jetzt“-Marke und keine „Stand“-Zeile (Strom sparen, Bild ändert sich nur mit Inhalt); kein Veranstaltungstyp (Feature 022 liefert nur den Titel). Vorschau und E-Ink-Bild entstehen aus denselben Daten (React bzw. Java2D, Layout-Regeln in `specs/026-trmnl-display-token/contracts/door-sign-layout.md`).

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { checkIn, getCheckInPreview } from '../API/checkIn'
 import { formatApiError } from '../API/client'
 import { RoomDeviceIcons } from '../components/RoomDeviceIcons/RoomDeviceIcons'
@@ -86,7 +86,10 @@ export default function CheckInPage() {
             <p role="status">Die Buchung ist abgelaufen, weil nicht rechtzeitig eingecheckt wurde.</p>
           )}
           {preview.outcome === 'NO_MATCH' && (
-            <p role="status">Für diesen Raum gibt es heute keine passende Buchung.</p>
+            <>
+              <p role="status">Für diesen Raum gibt es heute keine passende Buchung.</p>
+              <p><Link to={`/rooms/${roomId}`}>Raum jetzt buchen</Link></p>
+            </>
           )}
         </>
       )}

@@ -146,3 +146,11 @@ describe('CheckInPage', () => {
     expect(await screen.findByText('Folgende Geräte konnten nicht geschaltet werden: Tür')).toBeInTheDocument()
   })
 })
+
+describe('CheckInPage without a matching booking', () => {
+  it('offers a link to book the room', async () => {
+    api.getCheckInPreview.mockResolvedValue(preview({ outcome: 'NO_MATCH', reservation: null }))
+    renderAt('/rooms/room-1/check-in?method=qr')
+    expect(await screen.findByRole('link', { name: 'Raum jetzt buchen' })).toHaveAttribute('href', '/rooms/room-1')
+  })
+})

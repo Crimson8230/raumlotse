@@ -58,6 +58,7 @@ public class RoleAccessFilter extends OncePerRequestFilter {
         add(result, "GET", "/api/rooms/[^/]+/check-in", IDENTITY);
         add(result, "GET", "/api/rooms/[^/]+/status", PermissionCode.READ);
         add(result, "GET", "/api/rooms/[^/]+/neighbors", PermissionCode.READ);
+        add(result, "GET", "/api/rooms/[^/]+/door-sign", PermissionCode.READ);
         add(result, "GET", "/api/routes", PermissionCode.READ);
         add(result, "GET", "/api/me/favorite-rooms", PermissionCode.READ);
         add(result, "GET", "/api/me/theme-preference", IDENTITY);
@@ -71,6 +72,12 @@ public class RoleAccessFilter extends OncePerRequestFilter {
         add(result, "GET", "/api/rooms/[^/]+/device-controls", PermissionCode.OWN_ACTIVE_DEVICE_CONTROL);
         add(result, "POST", "/api/rooms/[^/]+/device-controls/[^/]+", PermissionCode.OWN_ACTIVE_DEVICE_CONTROL);
         add(result, "POST", "/api/rooms/[^/]+/check-in", IDENTITY);
+        add(result, "GET", "/api/admin/rooms/[^/]+/display-token", ADMIN);
+        add(result, "PUT", "/api/admin/rooms/[^/]+/display-token", ADMIN);
+        add(result, "DELETE", "/api/admin/rooms/[^/]+/display-token", ADMIN);
+        add(result, "GET", "/api/admin/display-devices", ADMIN);
+        add(result, "PUT", "/api/admin/display-devices/[^/]+/room", ADMIN);
+        add(result, "DELETE", "/api/admin/display-devices/[^/]+/room", ADMIN);
         add(result, "GET", "/api/admin/check-in-settings", ADMIN);
         add(result, "PUT", "/api/admin/check-in-settings", ADMIN);
         add(result, "POST", "/api/admin/rooms/[^/]+/presence-events", ADMIN);
@@ -140,8 +147,15 @@ public class RoleAccessFilter extends OncePerRequestFilter {
             return true;
         }
         return ("GET".equals(request.getMethod())
-                && (path.equals("/api/health") || path.equals("/api/auth/csrf")))
+                && (path.equals("/api/health") || path.equals("/api/auth/csrf") || isPublicDisplayPath(path)))
+                || ("POST".equals(request.getMethod()) && path.equals("/api/log"))
                 || ("POST".equals(request.getMethod()) && path.equals("/api/auth/login"));
+    }
+
+    /** Feature 026: TRMNL protocol and door-sign feed; authenticated by their own tokens, not by role. */
+    private static boolean isPublicDisplayPath(String path) {
+        return path.equals("/api/setup") || path.equals("/api/display") || path.equals("/api/door-sign")
+                || path.matches("/api/display/image/[^/]+") || path.matches("/api/c/[^/]+");
     }
 
     @Override

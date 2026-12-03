@@ -41,7 +41,7 @@ abstract class MapIntegrationSupport extends AbstractIntegrationTest {
     @BeforeEach
     void resetMapFixtures() {
         // The Postgres container is shared by all integration tests, so rows of other features must go first.
-        for (String table : List.of("booking_confirmation", "reservation", "connection_point", "connection", "room_placement", "floor_map_image",
+        for (String table : List.of("display_device", "display_token", "booking_confirmation", "reservation", "connection_point", "connection", "room_placement", "floor_map_image",
                 "floor_map", "room_equipment", "room", "floor", "building", "role_assignment", "user_role_state",
                 "user_account")) {
             db.update("delete from " + table);

@@ -13,6 +13,19 @@ import org.springframework.data.repository.query.Param;
 
 public interface RoomRepository extends JpaRepository<Room, UUID> {
 
+    /** Sets the short check-in code unless the room has one; returns the number of changed rows (feature 026). */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(value = "update room set check_in_code = :code where id = :id and check_in_code is null", nativeQuery = true)
+    int assignCheckInCode(@org.springframework.data.repository.query.Param("id") UUID id, @org.springframework.data.repository.query.Param("code") String code);
+
+    /** Fresh value from the database, past any cached entity (feature 026). */
+    @org.springframework.data.jpa.repository.Query(value = "select check_in_code from room where id = :id", nativeQuery = true)
+    String findCheckInCode(@org.springframework.data.repository.query.Param("id") UUID id);
+
+    @org.springframework.data.jpa.repository.Query(value = "select * from room where check_in_code = :code", nativeQuery = true)
+    java.util.Optional<Room> findByCheckInCode(@org.springframework.data.repository.query.Param("code") String code);
+
     boolean existsByFloor_Building_IdAndNameIgnoreCase(UUID buildingId, String name);
 
     boolean existsByFloor_Building_IdAndNameIgnoreCaseAndIdNot(UUID buildingId, String name, UUID id);

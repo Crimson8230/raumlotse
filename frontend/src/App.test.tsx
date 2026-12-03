@@ -5,11 +5,13 @@ import App from './App'
 import * as roomsApi from './API/rooms'
 import * as reservationsApi from './API/reservations'
 import * as roleApi from './API/userRoles'
+import * as doorSignApi from './API/doorSign'
 import type { Room } from './types/room'
 
 vi.mock('./API/rooms')
 vi.mock('./API/reservations')
 vi.mock('./API/userRoles')
+vi.mock('./API/doorSign')
 const auth = vi.hoisted(() => ({ me: vi.fn(), login: vi.fn(), refreshCsrfToken: vi.fn() }))
 const theme = vi.hoisted(() => ({ getThemePreference: vi.fn() }))
 vi.mock('./API/auth', () => ({ authApi: auth }))
@@ -42,6 +44,10 @@ beforeEach(() => {
   rooms.getRoom.mockResolvedValue(sampleRoom)
   reservations.listRoomReservations.mockResolvedValue([])
   reservations.getAvailableEquipment.mockResolvedValue([])
+  vi.mocked(doorSignApi.getRoomDoorSign).mockResolvedValue({
+    house: 'Main Building', floor: '1st Floor', room: { id: 'room-1', name: 'Room 101' }, current: null, next: null, day: [],
+    neighbors: null, checkInUrl: 'https://d111111abcdef8.cloudfront.net/api/c/AbCdEf',
+  })
 })
 
 describe('App display routing', () => {
@@ -59,7 +65,7 @@ describe('App display routing', () => {
     )
 
     expect(await screen.findByRole('heading', { name: 'Room 101' })).toBeInTheDocument()
-    expect(screen.getByText('Keine aktuelle Reservierung')).toBeInTheDocument()
+    expect(screen.getByText('Frei')).toBeInTheDocument()
   })
 
   it('preserves the existing room detail route', async () => {

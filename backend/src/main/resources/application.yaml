@@ -40,7 +40,17 @@ booking-confirmation:
   connection-timeout: ${MAIL_CONNECTION_TIMEOUT:5s}
   read-timeout: ${MAIL_READ_TIMEOUT:5s}
   write-timeout: ${MAIL_WRITE_TIMEOUT:5s}
+app:
+  # Public base URL of the deployment (https://host); used for the TRMNL image URL and the QR short link (feature 026).
+  public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
+display:
+  # Number of trusted proxies in front of the application (CloudFront = 1); 0 = use the connection address only.
+  trust-proxy-hops: ${DISPLAY_TRUST_PROXY_HOPS:1}
+  refresh-seconds: ${DISPLAY_REFRESH_SECONDS:900}
+  rate-limit-per-minute: ${DISPLAY_RATE_LIMIT_PER_MINUTE:30}
+  zone: Europe/Berlin
 server:
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:none}
   servlet:
     session:
       timeout: 30m
