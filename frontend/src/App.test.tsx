@@ -46,7 +46,7 @@ beforeEach(() => {
   reservations.getAvailableEquipment.mockResolvedValue([])
   vi.mocked(doorSignApi.getRoomDoorSign).mockResolvedValue({
     house: 'Main Building', floor: '1st Floor', room: { id: 'room-1', name: 'Room 101' }, current: null, next: null, day: [],
-    neighbors: null, checkInUrl: 'https://raumlotse.example.org/c/AbCdEfGh',
+    neighbors: null, checkInUrl: 'https://d111111abcdef8.cloudfront.net/api/c/AbCdEf',
   })
 })
 

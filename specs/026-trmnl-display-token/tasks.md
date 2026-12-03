@@ -104,4 +104,6 @@ MVP = Phases 1–5 (token → feed → sign → device shows room). Guide and po
 
 ## Notes
 
+Aktualisierung 2026-12-03: Der Kurzlink heißt `/api/c/{code}` (Code 6 Zeichen), damit im AWS-Setup (S3 + CloudFront, `/api/*` → EC2) kein weiteres CloudFront-Verhalten nötig ist; die Client-Adresse für das Rate-Limiting kommt vom letzten `X-Forwarded-For`-Eintrag (`display.trust-proxy-hops`).
+
 Migration `V22`; the stashed 025 work has its own `V21` and renumbers on merge. No change to the deployment compose file is required.

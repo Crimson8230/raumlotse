@@ -1,75 +1,93 @@
-# Übergabe: Anpassungen am Compose-Setup für das TRMNL-Türschild (Feature 026)
+# Übergabe: Anpassungen für das TRMNL-Türschild (Feature 026) im AWS-Setup
 
-Für die Person, die das AWS-Setup mit dem eigenen docker-compose betreibt. Es braucht **keinen neuen Container, kein neues Image und keine neue Abhängigkeit im Compose-File**. Es sind vier kleine Punkte.
+Für die Person, die das AWS-Setup betreibt. Grundlage ist das zugesandte `docker-compose.yml` und die Beschreibung des Aufbaus:
 
-## 1. Backend-Image neu bauen und starten (Pflicht)
+- **EC2:** `docker compose` mit `db` (Postgres) und `backend` (Image aus ECR, `…/raumlotse-backend:latest`)
+- **S3:** das Frontend als statische Dateien
+- **CloudFront:** liefert S3 (Frontend) und den EC2-Port 8080 (Pfad `/api/*`) unter einer https-Adresse aus
 
-Das Backend enthält neu: Flyway-Migration `V22__display_tokens_and_devices.sql` (legt drei Tabellen/Spalten an, löscht nichts), Schriften und die QR-Bibliothek. Also das Image aus dem Stand dieser Branch bauen und das Backend neu starten; die Migration läuft beim Start automatisch.
+Es braucht **keinen neuen Container, keinen neuen Port und kein neues CloudFront-Verhalten („Behavior“)**. Der QR-Kurzlink liegt bewusst unter `/api/c/…`, damit die vorhandene Weiterleitung von `/api/*` genügt. Es sind fünf Schritte.
+
+## 1. Neues Backend-Image bauen und nach ECR schieben
+
+Das Compose-File baut nicht selbst, es zieht `:latest` aus ECR. Also aus dem Stand der Branch `026-trmnl-display-token` (bzw. nach dem Merge) bauen und pushen (Befehle als Beispiel, Konto/Region wie im Compose-File):
 
 ```bash
-docker compose build backend && docker compose up -d backend
+cd backend
+docker build -t 566255311557.dkr.ecr.eu-north-1.amazonaws.com/raumlotse-backend:latest .
+aws ecr get-login-password --region eu-north-1 | docker login --username AWS --password-stdin 566255311557.dkr.ecr.eu-north-1.amazonaws.com
+docker push 566255311557.dkr.ecr.eu-north-1.amazonaws.com/raumlotse-backend:latest
 ```
 
-Hinweis: Die gestashte Arbeit an Feature 025 hat ebenfalls eine Migration `V21`. Wer zuletzt merged, nummeriert seine Migration um (V22 ist hier vergeben).
+Falls das Image bisher über eine Pipeline gebaut wird, diese verwenden. Das Backend enthält neu: Datenbank-Migration `V22` (legt Tabellen und eine Spalte an, löscht nichts), Schriften und eine QR-Bibliothek.
 
-## 2. Umgebungsvariablen am Backend (eine Pflicht, zwei optional)
+## 2. Compose-File und `.env` auf dem EC2
 
-Im Compose-File beim Service `backend` unter `environment:` ergänzen:
+Im Compose-File beim Service `backend` unter `environment:` **eine Zeile ergänzen** (die anderen beiden sind optional):
 
 ```yaml
-      # Pflicht: öffentliche https-Adresse der Anwendung, OHNE Schrägstrich am Ende.
-      # Daraus entstehen die Bild-Adresse für das Display und der QR-Link (…/c/XXXXXXXX).
       APP_PUBLIC_BASE_URL: ${APP_PUBLIC_BASE_URL:?Set APP_PUBLIC_BASE_URL in .env}
-      # Optional: Aktualisierungsintervall des Displays in Sekunden (Standard 900 = 15 Minuten)
-      DISPLAY_REFRESH_SECONDS: ${DISPLAY_REFRESH_SECONDS:-900}
-      # Optional: Anfragen pro Minute und Client für die öffentlichen Display-Pfade (Standard 30)
-      DISPLAY_RATE_LIMIT_PER_MINUTE: ${DISPLAY_RATE_LIMIT_PER_MINUTE:-30}
+      # optional (Standardwerte im Backend): Aktualisierung in Sekunden und Limit pro Minute und Client
+      # DISPLAY_REFRESH_SECONDS: ${DISPLAY_REFRESH_SECONDS:-900}
+      # DISPLAY_RATE_LIMIT_PER_MINUTE: ${DISPLAY_RATE_LIMIT_PER_MINUTE:-30}
 ```
 
-und in der `.env` auf dem Server zum Beispiel:
+In der `.env` neben dem Compose-File:
 
 ```
-APP_PUBLIC_BASE_URL=https://raumlotse.example.org
+APP_PUBLIC_BASE_URL=https://dxxxxxxxxxxxx.cloudfront.net
 ```
 
-Der Wert muss genau die Adresse sein, unter der das Display den Server erreicht. Ist er falsch (zum Beispiel `http://localhost:8080`), lädt das Display kein Bild und der QR-Code führt ins Leere.
+Das ist die https-Adresse von CloudFront (oder die eigene Domain), **ohne** Schrägstrich am Ende und ohne Pfad. Daraus bildet das Backend die Bild-Adresse für das Display und den QR-Link. Ist der Wert falsch (zum Beispiel `http://localhost:8080`), lädt das Display kein Bild und der QR-Code führt ins Leere.
 
-`SERVER_FORWARD_HEADERS_STRATEGY` ist im Backend bereits auf `framework` voreingestellt; dafür ist nichts zu tun, solange der Proxy die Header aus Punkt 3 setzt.
-
-## 3. Was die bestehende HTTPS-Auslieferung (Proxy / Load Balancer / CDN) leisten muss
-
-Wie die Auslieferung heute aufgebaut ist, ist nicht bekannt. Diese Punkte bitte gegenprüfen:
-
-| Anforderung | Warum |
-|---|---|
-| `/api/**` wird an das Backend (Port 8080) weitergeleitet | Das Display ruft `/api/setup`, `/api/display`, `/api/display/image/…`, `/api/log` auf (die ersten beiden ohne Anmeldung) |
-| **`/c/**` wird an das Backend weitergeleitet** (neu) | Kurzlink des QR-Codes (`/c/<8 Zeichen>`), leitet auf die Check-in-Seite weiter |
-| `/display/sign` liefert die Frontend-App (index.html, wie jede andere Seite) | Nur für einen Browser als Display; für das TRMNL nicht nötig |
-| Header `X-Forwarded-For` und `X-Forwarded-Proto` werden gesetzt | Rate-Limiting pro Client und korrekte Adressen |
-| Vor den Pfaden `/api/setup`, `/api/display`, `/api/display/image/*`, `/api/log`, `/api/door-sign`, `/c/*` liegt **keine** Anmeldung (kein Basic-Auth, keine WAF-Regel „nur mit Cookie“) | Das Display hat keine Sitzung |
-| Antworten unter `/api/display*` werden **nicht** zwischengespeichert (CDN: Cache aus bzw. „CachingDisabled“) | Sonst sieht das Display veraltete Bilder |
-| Das TLS-Zertifikat ist öffentlich vertrauenswürdig (z. B. Let’s Encrypt oder AWS-Zertifikat) und die Kette vollständig | Die Firmware prüft Zertifikate; selbstsignierte Zertifikate funktionieren in der Regel nicht |
-| Anfragen dürfen mindestens 8 KB Body haben (`POST /api/log`) | Das Display schickt kleine Log-Meldungen |
-
-Prüfen mit zwei Befehlen von außerhalb des Servers (Adresse anpassen):
+Dann auf dem EC2:
 
 ```bash
-curl -i https://raumlotse.example.org/c/AAAAAAAA          # erwartet: 404 vom Backend (nicht 403/502, keine HTML-Startseite)
-curl -i -H "ID: AA:BB:CC:00:00:99" https://raumlotse.example.org/api/setup   # erwartet: 200 mit JSON (api_key, friendly_id, image_url)
+docker compose pull backend
+docker compose up -d backend
+docker compose logs backend | grep -i "version \"22\""     # Migration V22 wurde ausgeführt
 ```
 
-Der zweite Aufruf legt ein Test-Display an; es erscheint später in der Liste unter „Displays“ und kann ignoriert werden.
+## 3. Frontend neu bauen und nach S3 hochladen
 
-## 4. Sicherheit und Betrieb
+Die Oberfläche hat neue Seiten (Administration → „Displays“, Display-Zugang am Raum, neues Türschild, `/display/sign`). Also das Frontend neu bauen (`cd frontend && npm ci && npm run build`), den Inhalt von `frontend/dist` nach S3 hochladen und CloudFront invalidieren (`/*`).
 
-- Ohne HTTPS funktioniert das Display auch, aber das Gerätegeheimnis und der Zugangstoken laufen unverschlüsselt. Für die Demo im Internet bitte HTTPS verwenden (hier ohnehin vorhanden).
-- Es werden keine Geheimnisse im Klartext gespeichert (nur SHA-256-Hashes) und keine in Logs geschrieben.
-- Speicher: Der Bild-Cache liegt im Arbeitsspeicher des Backends (ein kleines PNG, unter 15 KB, pro Raum). Kein zusätzlicher RAM-Bedarf nennenswert.
-- Zurücksetzen/Entfernen: Zugänge können in der Anwendung widerrufen werden (Raum bearbeiten → Display-Zugang). Datenbank-Rollback der Migration ist nicht vorgesehen.
+## 4. CloudFront: nur prüfen, nichts Neues anlegen
 
-## Zusammenfassung zum Abhaken
+Beim bestehenden Behavior für `/api/*`:
 
-- [ ] Backend-Image neu gebaut, Backend neu gestartet (V22 in den Logs: „Migrating schema … to version „22““)
-- [ ] `APP_PUBLIC_BASE_URL` in `.env` und im Compose-File gesetzt
-- [ ] Proxy leitet `/api/**` **und `/c/**`** an das Backend, setzt `X-Forwarded-*`, cached `/api/display*` nicht
-- [ ] Beide `curl`-Prüfungen oben liefern die erwarteten Antworten
+| Einstellung | Soll | Warum |
+|---|---|---|
+| Erlaubte Methoden | alle (GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE) | Die Anwendung nutzt sie schon; `POST /api/log` des Displays braucht POST |
+| Cache-Policy | **CachingDisabled** | Display-Antworten und Bilder dürfen nicht zwischengespeichert werden |
+| Origin-Request-Policy | **AllViewer** (oder AllViewerExceptHostHeader) | **Wichtig:** Das Display authentifiziert sich über die Header `ID` und `Access-Token`; ein Browser-Display über `Authorization`. Werden diese Header nicht an das Backend weitergereicht, bekommt das Display immer „nicht autorisiert“ bzw. 400. Alternativ diese Header einzeln weiterleiten (`ID`, `Access-Token`, `Authorization`, `Battery-Voltage`, `RSSI`, `FW-Version`). |
+| Ursprungsprotokoll | HTTP auf Port 8080 ist in Ordnung | TLS endet bei CloudFront |
+
+Das Frontend-Verhalten (S3) bleibt unverändert; `/display/sign` ist eine normale Seite der App und braucht dieselbe „Fehlerseite → index.html“-Regel wie `/rooms/…`.
+
+## 5. Sicherheit (bitte beachten)
+
+- **Port 8080 nur für CloudFront öffnen:** In der Security Group des EC2 den Zugriff auf 8080 auf die verwaltete Präfixliste `com.amazonaws.global.cloudfront.origin-facing` beschränken. Sonst kann jemand das Backend direkt ansprechen und das Rate-Limiting mit selbst gesetzten `X-Forwarded-For`-Headern umgehen. (Das Backend nimmt als Client-Adresse den **letzten** Eintrag von `X-Forwarded-For`, den CloudFront anhängt; die Anzahl der vertrauten Proxys ist `DISPLAY_TRUST_PROXY_HOPS`, Standard 1.)
+- **Port 5432 (Postgres) nicht ins Internet:** Im Compose-File ist `5432:5432` veröffentlicht. Bitte in der Security Group sicherstellen, dass der Port von außen nicht erreichbar ist (oder die Zeile `ports:` beim Service `db` entfernen).
+- Geheimnisse (Token, Geräte-Zugang) liegen nur als SHA-256-Hash in der Datenbank und stehen in keinem Log.
+
+## Prüfen (von außerhalb des Servers)
+
+```bash
+# 1. Gerätepfad kommt an, Header werden durchgereicht: erwartet 200 mit JSON (api_key, friendly_id, image_url)
+curl -s -H "ID: AA:BB:CC:00:00:99" https://dxxxxxxxxxxxx.cloudfront.net/api/setup
+
+# 2. Kurzlink: erwartet 404 vom Backend (Code unbekannt), keine HTML-Seite
+curl -i https://dxxxxxxxxxxxx.cloudfront.net/api/c/AAAAAA
+```
+
+Zu 1: Kommt „400 Geräte-ID fehlt“, werden die Header in CloudFront nicht weitergegeben (Schritt 4). Der Aufruf legt ein Test-Display an, das später unter „Displays“ erscheint; es kann ignoriert werden.
+
+## Zum Abhaken
+
+- [ ] Neues Backend-Image in ECR, `docker compose pull backend && up -d backend`, Migration V22 im Log
+- [ ] `APP_PUBLIC_BASE_URL` in `.env` und im Compose-File
+- [ ] Frontend neu gebaut, nach S3 hochgeladen, CloudFront invalidiert
+- [ ] CloudFront `/api/*`: alle Methoden, CachingDisabled, Header `ID` und `Access-Token` werden weitergereicht
+- [ ] Security Group: 8080 nur von CloudFront, 5432 nicht öffentlich
+- [ ] Beide `curl`-Prüfungen liefern die erwarteten Antworten

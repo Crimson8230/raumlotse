@@ -83,7 +83,7 @@ paths:
   /api/admin/display-devices/{friendlyId}/room:
     put: {summary: Pair with a room (body roomId); creates the room's display token if none is active, responses: {'204': {description: Paired}, '404': {description: Unknown device or room}}}
     delete: {summary: Unpair, responses: {'204': {description: Unpaired}}}
-  /c/{code}:
+  /api/c/{code}:
     get: {summary: Short check-in link, responses: {'302': {description: Redirect to /rooms/{id}/check-in}, '404': {description: Unknown code}}}
 components:
   securitySchemes:

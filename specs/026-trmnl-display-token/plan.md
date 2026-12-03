@@ -97,4 +97,4 @@ docs/TRMNL-EINRICHTUNG.md                             # German setup guide (fina
 |---|---|---|
 | ZXing core (QR) | Short-link QR with controlled module size in the Java renderer | Hand-written QR encoder: error-prone |
 | Java2D renderer next to the React sign | No compose change, low memory on the AWS free tier | Chromium sidecar needs a new container and 300+ MB RAM (research D2); layout drift is limited by a shared layout spec and golden tests |
-| `check_in_code` + `/c/{code}` | QR ≥ 4 px/module needs ≤ 29 modules | UUID link gives 41 modules (≈ 3.7 px) |
+| `check_in_code` + `/api/c/{code}` | QR ≥ 4 px/module needs ≤ 29 modules | UUID link gives 41 modules (≈ 3.7 px) |

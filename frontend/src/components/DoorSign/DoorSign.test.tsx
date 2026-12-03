@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { DoorSignData } from '../../types/doorSign'
 import { DoorSign } from './DoorSign'
 
-const LINK = 'https://raumlotse.example.org/c/AbCdEfGh'
+const LINK = 'https://d111111abcdef8.cloudfront.net/api/c/AbCdEf'
 
 function sign(overrides: Partial<DoorSignData> = {}): DoorSignData {
   return {

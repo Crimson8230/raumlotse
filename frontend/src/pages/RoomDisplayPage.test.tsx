@@ -13,7 +13,7 @@ const sign: DoorSignData = {
   current: { title: 'Statistik I, Übung', start: '2026-12-03T08:30:00Z', end: '2026-12-03T10:30:00Z' },
   next: { title: 'Seminar B', start: '2026-12-03T12:00:00Z' }, day: [],
   neighbors: { left: { name: 'Raum 2.13', status: 'AVAILABLE' }, right: null },
-  checkInUrl: 'https://raumlotse.example.org/c/AbCdEfGh',
+  checkInUrl: 'https://d111111abcdef8.cloudfront.net/api/c/AbCdEf',
 }
 
 function renderPage() {

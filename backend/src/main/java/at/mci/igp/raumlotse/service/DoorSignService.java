@@ -96,7 +96,7 @@ public class DoorSignService {
                 next.map(r -> new DoorSignResponse.Next(r.getEventTitle(), r.getStartTime())).orElse(null),
                 busy,
                 neighbors(roomId, now),
-                publicBaseUrl + "/c/" + codes.codeOf(roomId),
+                publicBaseUrl + "/api/c/" + codes.codeOf(roomId),
                 nextChange);
     }
 

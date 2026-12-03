@@ -61,7 +61,7 @@ public class SecurityConfig {
                                                 // Feature 026: devices and the door-sign feed authenticate by their own header
                                                 // token inside the controllers; they have no session and no CSRF token.
                                                 .requestMatchers(HttpMethod.GET, "/api/setup", "/api/display",
-                                                                "/api/display/image/*", "/api/door-sign", "/c/*").permitAll()
+                                                                "/api/display/image/*", "/api/door-sign", "/api/c/*").permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/log").permitAll()
                                                 .anyRequest().authenticated())
                                 .exceptionHandling(errors -> errors

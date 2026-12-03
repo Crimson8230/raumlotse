@@ -27,7 +27,7 @@
 - **Existing route**: `/rooms/:roomId/display` keeps session auth and uses the same React component and the same feed shape (via the existing session endpoint adapted to the new data).
 
 ## D6 – Short check-in link for the QR code
-- **Decision**: New column `room.check_in_code varchar(8)` (random, unique, created on demand). `GET /c/{code}` redirects (302) to `/rooms/{id}/check-in`, which still requires sign-in. QR content: `https://<host>/c/<code>` (≈ 38–42 chars → 29 modules).
+- **Decision**: New column `room.check_in_code varchar(8)` (6 random characters in practice, unique, created on demand). `GET /api/c/{code}` redirects (302) to `/rooms/{id}/check-in`, which still requires sign-in. QR content: `https://<host>/api/c/<code>` (≈ 50 chars with a CloudFront host → 29 modules at error correction L).
 - **Rationale**: Today's link with a UUID needs 41 modules (≈ 3.7 px/module) – below the 4 px requirement. No personal data in the code.
 - **Alternatives**: Shorter room UUID encoding (rejected: not stable under redirect rules).
 
@@ -46,7 +46,7 @@
 ## D10 – Transport security and serving (revised)
 - **Decision**: No proxy, no Caddy, no compose change in this feature. The public base URL comes from the property `app.public-base-url` (used for `image_url` and the QR link). Encryption is whatever the existing AWS deployment provides; the guide states that plain HTTP works with the device but exposes secrets and recommends HTTPS (existing proxy, load balancer or CDN).
 - **Rationale**: The user runs the stack on AWS with their own compose file and wants to avoid commissioning changes. The frontend is already published there.
-- **To confirm with the operator**: that `/api/**` and `/c/**` reach the backend from the internet (otherwise a routing rule is needed there).
+- **To confirm with the operator**: that `/api/**` reaches the backend from the internet. Revised 2026-12-03: the short link lives under `/api/c/…` precisely so that no further route (CloudFront behavior) is needed; the existing AWS setup is S3 (frontend) + CloudFront (`/api` to the EC2 backend).
 
 ## D11 – Migration number
 - **Decision**: `V22__display_tokens_and_devices.sql` (V21 is taken by feature 022; the stashed 025 work has its own V21 and must renumber on merge – chore, not design).

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 public class RoomCheckInCodeService {
 
     static final String ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-    static final int LENGTH = 8;
+    static final int LENGTH = 6;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final RoomRepository rooms;

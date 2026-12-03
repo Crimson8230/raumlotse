@@ -128,7 +128,7 @@ class DoorSignServiceTest extends MapIntegrationSupport {
     @Test
     void shortCheckInLinkFitsTheQrCode() {
         DoorSignResponse sign = build();
-        assertThat(sign.checkInUrl()).matches("http://localhost:8080/c/[A-Za-z0-9]{8}").hasSizeLessThanOrEqualTo(45);
+        assertThat(sign.checkInUrl()).matches("http://localhost:8080/api/c/[A-Za-z0-9]{6}").hasSizeLessThanOrEqualTo(45);
         assertThat(service.build(roomEg, NOW).checkInUrl()).isEqualTo(sign.checkInUrl());
     }
 

@@ -24,7 +24,7 @@ Rules: created automatically on first pairing or on request (secret shown once f
 | created_at | timestamptz | |
 
 ## room (changed)
-`check_in_code varchar(8)` unique, nullable; filled on demand; used by the short link `/c/{code}`.
+`check_in_code varchar(8)` unique, nullable; filled on demand; used by the short link `/api/c/{code}` (6 characters).
 
 ## Door-sign feed (not stored)
 Read model built per request: `house`, `floor`, `room` (id, name), `current` {title, start, end} | null, `next` {title, start} | null, `day` [{start,end,state}] 08:00–20:00, `neighbors` {left,right} each {name, status, eventTitle} | null, `checkInUrl`, `nextChangeAt` (informational). No clock/date field. No `createdBy`, `reservedFor`, `note`, attendees or device data.

@@ -12,7 +12,7 @@ const api = vi.mocked(doorSignApi)
 const sign: DoorSignData = {
   house: 'Haus A', floor: '2. OG', room: { id: 'r1', name: 'Raum 2.14' },
   current: { title: 'Statistik I', start: '2026-12-03T08:30:00Z', end: '2026-12-03T10:30:00Z' },
-  next: null, day: [], neighbors: null, checkInUrl: 'https://raumlotse.example.org/c/AbCdEfGh',
+  next: null, day: [], neighbors: null, checkInUrl: 'https://d111111abcdef8.cloudfront.net/api/c/AbCdEf',
 }
 
 function renderAt(url: string) {

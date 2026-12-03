@@ -134,18 +134,33 @@ class DoorSignControllerIntegrationTest extends MapIntegrationSupport {
 
     @Test
     void shortCheckInLinkRedirectsWithoutSession() throws Exception {
-        db.update("update room set check_in_code='AbCdEfGh' where id=?", roomEg);
-        mvc.perform(get("/c/AbCdEfGh").with(r -> {
+        db.update("update room set check_in_code='AbCdEf' where id=?", roomEg);
+        mvc.perform(get("/api/c/AbCdEf").with(r -> {
             r.setRemoteAddr(client);
             return r;
         })).andExpect(status().isFound()).andExpect(header().string("Location", "/rooms/" + roomEg + "/check-in?method=qr"));
-        mvc.perform(get("/c/ZZZZZZZZ").with(r -> {
+        mvc.perform(get("/api/c/ZZZZZZ").with(r -> {
             r.setRemoteAddr(client);
             return r;
         })).andExpect(status().isNotFound());
-        mvc.perform(get("/c/x").with(r -> {
+        mvc.perform(get("/api/c/x").with(r -> {
             r.setRemoteAddr(client);
             return r;
         })).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void rateLimitUsesTheAddressTheProxyAppendedNotWhatTheClientMadeUp() throws Exception {
+        int limited = 0;
+        for (int i = 0; i < 40; i++) {
+            var response = mvc.perform(get("/api/door-sign").header("Authorization", "Bearer falsch-" + i)
+                    .header("X-Forwarded-For", "erfunden-" + i + ", 203.0.113." + (NEXT_CLIENT.get() % 200))
+                    .with(r -> {
+                        r.setRemoteAddr("10.77.77.77");
+                        return r;
+                    })).andReturn().getResponse();
+            if (response.getStatus() == 429) limited++;
+        }
+        assertThat(limited).isPositive();
     }
 }

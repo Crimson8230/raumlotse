@@ -6,7 +6,7 @@ Diese Anleitung zeigt, wie ein neues **TRMNL OG** (E-Ink, 800 × 480) das Türsc
 
 ## 0. Voraussetzungen
 
-- Raumlotse läuft im Internet unter einer **https-Adresse** (im Folgenden `https://raumlotse.example.org`), und die Anpassungen aus [`UEBERGABE-COMPOSE-TRMNL.md`](UEBERGABE-COMPOSE-TRMNL.md) sind eingespielt (insbesondere `APP_PUBLIC_BASE_URL`).
+- Raumlotse läuft im Internet unter einer **https-Adresse** (hier CloudFront; im Folgenden `https://raumlotse.example.org` als Platzhalter), und die Anpassungen aus [`UEBERGABE-COMPOSE-TRMNL.md`](UEBERGABE-COMPOSE-TRMNL.md) sind eingespielt (insbesondere `APP_PUBLIC_BASE_URL`).
 - Ein Administratorkonto in Raumlotse.
 - Das TRMNL OG mit Netzteil/USB-C-Kabel oder geladenem Akku und ein WLAN (2,4 GHz) mit Internetzugang, dessen Name und Passwort Sie kennen. Firmennetze mit Anmeldeseite (Captive Portal) funktionieren nicht.
 - Ein Smartphone oder Laptop für das Einrichtungsportal des Displays.
@@ -41,7 +41,7 @@ Ein Gerät, das schon einmal eingerichtet war, muss zuerst zurückgesetzt werden
    Nur die Adresse, **ohne** `/api` und ohne Schrägstrich am Ende; das Gerät hängt `/api/setup` und `/api/display` selbst an.
 4. Speichern. Das Display verbindet sich mit dem WLAN und ruft den Server auf.
 
-Ein Konto bei usetrmnl.com anzulegen oder das Gerät dort zu registrieren ist für diesen Weg nicht erforderlich (beim ersten Durchlauf bestätigen).
+Bei der Adresse ist die CloudFront-Adresse bzw. Ihre Domain gemeint. Ein Konto bei usetrmnl.com anzulegen oder das Gerät dort zu registrieren ist für diesen Weg nicht erforderlich (beim ersten Durchlauf bestätigen).
 
 ## 4. Zuordnen: Kennung eingeben, Raum wählen
 
@@ -62,7 +62,7 @@ Ein Konto bei usetrmnl.com anzulegen oder das Gerät dort zu registrieren ist f�
 **Technisch (optional):**
 
 ```bash
-curl -i https://raumlotse.example.org/c/AAAAAAAA     # 404 = Server erreichbar, Code unbekannt
+curl -i https://raumlotse.example.org/api/c/AAAAAA     # 404 = Server erreichbar, Code unbekannt
 ```
 
 Ein Test-Aufruf des Geräteprotokolls ohne das Gerät:
@@ -82,9 +82,9 @@ liefert JSON mit `api_key`, `friendly_id` und `image_url`. Der Aufruf legt ein T
 | Display zeigt keinen Einrichtungsbildschirm, nur eine Fehlermeldung zum Server | Adresse im Portal falsch oder Server nicht erreichbar. Adresse im Browser öffnen, `https://…/api/health` muss `ok` liefern. Portal erneut aufrufen (Gerät zurücksetzen). |
 | Einrichtungsbildschirm bleibt, obwohl zugeordnet | Noch kein neuer Abruf: bis zu 15 Minuten warten oder Taste/Neustart. In „Displays“ prüfen, ob das Gerät „Zugeordnet“ ist und „Zuletzt gesehen“ aktuell ist. |
 | „Nicht autorisiert“ auf dem Display | Der Zugang des Raums wurde widerrufen. Raum bearbeiten → „Display-Zugang“ → „Zugang erzeugen“, dann das Display unter „Displays“ erneut zuordnen. |
-| Display zeigt ein altes Bild | Server-Cache oder CDN speichert `/api/display*` zwischen (siehe Übergabe-Dokument), oder die Aktualisierung steht noch aus. |
+| Display zeigt ein altes Bild | CloudFront speichert `/api/*` zwischen (Cache-Policy „CachingDisabled“ nötig, siehe Übergabe-Dokument), oder die Aktualisierung steht noch aus. |
 | Bild lädt nicht, Gerät meldet Fehler beim Bild | `APP_PUBLIC_BASE_URL` passt nicht zur erreichbaren Adresse (zum Beispiel `http` statt `https` oder `localhost`). |
-| QR-Code führt auf eine Fehlerseite | `/c/**` wird vom Proxy nicht an das Backend weitergeleitet (siehe Übergabe-Dokument). |
+| QR-Code führt auf eine Fehlerseite | `/api/**` erreicht das Backend nicht, oder `APP_PUBLIC_BASE_URL` ist falsch (siehe Übergabe-Dokument). |
 | Seitenstreifen sind leer | Der Raum ist nicht auf einer Karte platziert, oder es gibt keinen Nachbarraum auf dieser Seite. |
 | Zeitangaben stimmen nicht | Alle Zeiten folgen Europe/Berlin (Servereinstellung), nicht der Zeitzone des Geräts. |
 | Batterie schnell leer | Aktualisierung seltener einstellen (`DISPLAY_REFRESH_SECONDS`, zum Beispiel 1800); das Gerät braucht gutes WLAN. |

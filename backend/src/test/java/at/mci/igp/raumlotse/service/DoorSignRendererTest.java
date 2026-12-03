@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class DoorSignRendererTest {
 
     private static final Instant NOW = Instant.parse("2026-12-03T09:00:00Z");
-    private static final String LINK = "https://raumlotse.example.org/c/AbCdEfGh";
+    private static final String LINK = "https://d111111abcdef8.cloudfront.net/api/c/AbCdEf";
 
     private final DoorSignRenderer renderer = new DoorSignRenderer(ZoneId.of("Europe/Berlin"));
 
@@ -82,7 +82,7 @@ class DoorSignRendererTest {
 
     @Test
     void qrStaysAtFourPixelsEvenForTheLongestShortLink() {
-        assertThat(DoorSignRenderer.qrPlan("https://raumlotse-demo.example.org/c/AbCdEfGh1").modulePixels()).isGreaterThanOrEqualTo(4);
+        assertThat(DoorSignRenderer.qrPlan("https://d111111abcdef8.cloudfront.net/api/c/AbCdEfXY").modulePixels()).isGreaterThanOrEqualTo(4);
     }
 
     @Test

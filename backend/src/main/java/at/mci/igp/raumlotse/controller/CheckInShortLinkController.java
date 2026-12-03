@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Short link of the door-sign QR code (feature 026): {@code /c/<code>} leads to the room's check-in page (sign-in required there). */
+/** Short link of the door-sign QR code (feature 026): {@code /api/c/<code>} leads to the room's check-in page (sign-in required there). */
 @RestController
 public class CheckInShortLinkController {
 
@@ -21,7 +21,7 @@ public class CheckInShortLinkController {
         this.guard = guard;
     }
 
-    @GetMapping("/c/{code}")
+    @GetMapping("/api/c/{code}")
     public ResponseEntity<?> redirect(@PathVariable String code, HttpServletRequest request) {
         var limited = guard.limit(request);
         if (limited.isPresent()) {

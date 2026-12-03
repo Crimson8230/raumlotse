@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DoorSignQr } from './DoorSignQr'
 import { qrLayout } from './qrLayout'
 
-const SHORT_LINK = 'https://raumlotse.example.org/c/AbCdEfGh'
+const SHORT_LINK = 'https://d111111abcdef8.cloudfront.net/api/c/AbCdEf'
 
 describe('DoorSignQr', () => {
   it('uses 29 modules, at least 4 px per module and a quiet zone of 2 modules for a short link', () => {
@@ -25,6 +25,6 @@ describe('DoorSignQr', () => {
   })
 
   it('keeps 4 px per module for the longest short link', () => {
-    expect(qrLayout('https://raumlotse-demo.example.org/c/AbCdEfGh1').modulePx).toBeGreaterThanOrEqual(4)
+    expect(qrLayout('https://d111111abcdef8.cloudfront.net/api/c/AbCdEfXY').modulePx).toBeGreaterThanOrEqual(4)
   })
 })

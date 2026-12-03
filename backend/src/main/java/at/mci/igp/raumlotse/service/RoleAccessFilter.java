@@ -155,7 +155,7 @@ public class RoleAccessFilter extends OncePerRequestFilter {
     /** Feature 026: TRMNL protocol and door-sign feed; authenticated by their own tokens, not by role. */
     private static boolean isPublicDisplayPath(String path) {
         return path.equals("/api/setup") || path.equals("/api/display") || path.equals("/api/door-sign")
-                || path.matches("/api/display/image/[^/]+");
+                || path.matches("/api/display/image/[^/]+") || path.matches("/api/c/[^/]+");
     }
 
     @Override

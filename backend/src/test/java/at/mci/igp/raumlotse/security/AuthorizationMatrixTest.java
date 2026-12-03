@@ -45,7 +45,7 @@ class AuthorizationMatrixTest {
      * Adding an entry here is a security decision.
      */
     private static final List<String> PUBLIC_DISPLAY_ENDPOINTS = List.of("GET /api/setup", "GET /api/display",
-            "GET /api/display/image/example-id", "POST /api/log", "GET /api/door-sign", "GET /c/example-id");
+            "GET /api/display/image/example-id", "POST /api/log", "GET /api/door-sign", "GET /api/c/example-id");
 
     @Test void publicDisplayEndpointsHaveNoRoleRuleSoTheyCannotBeMistakenForUserActions() {
         for (String endpoint : PUBLIC_DISPLAY_ENDPOINTS) {

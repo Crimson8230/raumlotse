@@ -20,13 +20,29 @@ public class DisplayRequestGuard {
     public static final String UNAUTHORIZED_CODE = "DISPLAY_UNAUTHORIZED";
 
     private final DisplayRateLimiter limiter;
+    private final int trustedProxyHops;
 
-    public DisplayRequestGuard(DisplayRateLimiter limiter) {
+    public DisplayRequestGuard(DisplayRateLimiter limiter,
+            @org.springframework.beans.factory.annotation.Value("${display.trust-proxy-hops:1}") int trustedProxyHops) {
         this.limiter = limiter;
+        this.trustedProxyHops = trustedProxyHops;
     }
 
-    /** The client key for limiting: the address seen by the application (proxy headers are applied by Spring). */
-    public static String clientOf(HttpServletRequest request) {
+    /**
+     * The client key for limiting. Behind a proxy such as CloudFront, which appends the viewer's address to
+     * {@code X-Forwarded-For}, the entry {@code display.trust-proxy-hops} places from the end is used: entries further
+     * left are supplied by the client and could be made up to evade the limit. Without that header (or with 0 hops)
+     * it is the address of the connection.
+     */
+    public String clientOf(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (trustedProxyHops > 0 && forwarded != null && !forwarded.isBlank()) {
+            String[] parts = forwarded.split(",");
+            int index = parts.length - trustedProxyHops;
+            if (index >= 0 && !parts[index].isBlank()) {
+                return parts[index].trim();
+            }
+        }
         return request.getRemoteAddr();
     }
 
