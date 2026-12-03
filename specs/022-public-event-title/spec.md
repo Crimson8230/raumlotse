@@ -1,6 +1,6 @@
 # Feature Specification: Public Event Title on Reservations
 
-**Feature Branch**: `021-public-event-title`
+**Feature Branch**: `022-public-event-title`
 
 **Created**: 2026-10-14
 
