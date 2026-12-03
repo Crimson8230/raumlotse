@@ -5,12 +5,12 @@ import { parseFragment } from '../components/FloorDisplay/floorDisplayLogic'
 import { useFloorDisplayFeed } from './useFloorDisplayFeed'
 
 /**
- * Floor display by display token for a kiosk browser (feature 027), route /display/floor#token=…&interval=12. The
+ * Floor display by display token for a kiosk browser (feature 027), route /display/floor#token=…&interval=12&refresh=60. The
  * token is read from the URL fragment, which is never sent to a server or written to access logs; no session is needed.
  */
 export default function FloorDisplayPage() {
-  const { token, intervalSeconds } = parseFragment(useLocation().hash)
-  const state = useFloorDisplayFeed(token ? () => getFloorDisplayByToken(token) : null, token ?? '')
+  const { token, intervalSeconds, refreshSeconds } = parseFragment(useLocation().hash)
+  const state = useFloorDisplayFeed(token ? () => getFloorDisplayByToken(token) : null, token ?? '', refreshSeconds)
 
   if (!token) {
     return <main id="inhalt"><p role="alert" className="status-error">Kein Zugangstoken in der Adresse.</p></main>

@@ -19,6 +19,28 @@ Es ist **kein E-Paper-Display**: Es nutzt Farbe (aus den Design-Tokens), Uhrzeit
 
 Die Adresse hat die Form `https://raumlotse.example.org/display/floor#token=…`. Das Token steht hinter dem `#` (Fragment) und wird deshalb nie an einen Server geschickt und steht in keinem Log. Optional lässt sich die Zeit pro Seite einstellen: `…#token=…&interval=15` (Sekunden, 5 bis 60, Standard 12).
 
+### Aktualisierung der Daten (`refresh`)
+
+Mit `refresh` legen Sie fest, wie oft das Display die Daten vom Server neu lädt. Der Parameter steht wie `token` und `interval` hinter dem `#` und wird nie an einen Server geschickt.
+
+- **Standard:** 60 Sekunden, wenn `refresh` fehlt. Bestehende Displays ändern sich nicht.
+- **Bereich:** 5 bis 300 Sekunden, nur ganze Zahlen. Kleinere oder größere Werte werden auf 5 bzw. 300 gesetzt. Ungültige Angaben (zum Beispiel `refresh=abc` oder `refresh=7.5`) werden ignoriert, dann gilt der Standard.
+- **Beispiel, alle 15 Sekunden:** `https://raumlotse.example.org/display/floor#token=…&refresh=15`
+- **Zusammen mit `interval`:** `…#token=…&interval=12&refresh=15`. `interval` bestimmt nur den Seitenwechsel bei vielen Räumen, `refresh` nur das Nachladen; beide sind unabhängig voneinander.
+- **Empfehlung:** Monitore 10 bis 30 Sekunden, E-Paper-Displays 120 bis 300 Sekunden.
+
+**Rate-Limit.** Der Server begrenzt Display-Abrufe je Adresse auf `DISPLAY_RATE_LIMIT_PER_MINUTE` (Standard 30 pro Minute). Ein einzelnes Display kommt auch bei `refresh=5` nur auf 12 Abrufe pro Minute. Stehen mehrere Displays hinter derselben Adresse (NAT, gemeinsamer Proxy), teilen sie sich das Limit:
+
+| `refresh` | Abrufe pro Minute und Display | Displays hinter einer Adresse (Limit 30) |
+|---|---|---|
+| 5 s | 12 | 2 |
+| 10 s | 6 | 5 |
+| 15 s | 4 | 7 |
+| 30 s | 2 | 15 |
+| 60 s | 1 | 30 |
+
+Andere Abrufe von derselben Adresse (zum Beispiel Türschilder oder fehlgeschlagene Zugriffe) zählen mit; lassen Sie etwas Reserve oder erhöhen Sie `DISPLAY_RATE_LIMIT_PER_MINUTE`. Antwortet der Server trotzdem mit „429“, wartet das Display mindestens die vom Server genannte Zeit (`Retry-After`, höchstens 300 Sekunden), sonst bis zum nächsten regulären Abruf, und zeigt bis dahin die letzten Daten.
+
 Ein Token gibt **nur die Daten der Etage seines Displays** frei, nichts anderes (keine Personennamen, keine Notizen, keine anderen Etagen).
 
 ## 2. Display auf der Karte platzieren (für Richtungen und Wegzeiten)
@@ -34,7 +56,7 @@ In der Liste steht pro Display, ob alles vollständig ist („angebunden“) ode
 
 1. Auf dem Bildschirm einen Browser im Vollbild/Kiosk-Modus starten und die Adresse aus Schritt 1 öffnen (zum Beispiel Chromium: `chromium --kiosk "https://raumlotse.example.org/display/floor#token=…"`).
 2. Bildschirm-Energiesparen und automatische Sperre des Geräts ausschalten.
-3. Die Seite lädt die Daten jede Minute neu und bleibt dabei auf der gerade gezeigten Seite. Die Uhrzeit läuft lokal im Browser.
+3. Die Seite lädt die Daten standardmäßig jede Minute neu (einstellbar mit `refresh`, siehe Schritt 1) und bleibt dabei auf der gerade gezeigten Seite. Die Uhrzeit läuft lokal im Browser.
 
 ## 4. Fehlersuche
 
@@ -45,7 +67,7 @@ In der Liste steht pro Display, ob alles vollständig ist („angebunden“) ode
 | Immer „Nicht autorisiert“, obwohl das Token stimmt | CloudFront gibt den Header `Authorization` nicht weiter (Origin-Request-Policy `AllViewer` bzw. Header freigeben, siehe Übergabe-Dokument, Schritt 4). |
 | Beim Aufruf von `/display/floor` erscheint eine Fehlerseite | Die Regel „Fehlerseite → `index.html`“ in CloudFront/S3 fehlt (wie bei `/display/sign`). |
 | „Verbindung unterbrochen“ unten | Netz oder Server kurz nicht erreichbar. Die letzten Daten bleiben stehen, die Seite erholt sich von selbst. |
-| HTTP 429 in der Browser-Konsole | Zu viele fehlerhafte Anfragen von dieser Adresse (Rate-Limit). Einige Minuten warten, Token prüfen. |
+| HTTP 429 in der Browser-Konsole | Zu viele Anfragen von dieser Adresse (Rate-Limit), etwa durch fehlerhafte Zugriffe oder viele Displays mit kurzem `refresh`. Das Display wartet automatisch; dauerhaft: `refresh` erhöhen oder `DISPLAY_RATE_LIMIT_PER_MINUTE` anheben (siehe Schritt 1). Token prüfen. |
 | Keine Pfeile und Wegzeiten, Spalte fehlt | Display nicht platziert oder nicht angebunden, siehe Liste unter Etagen-Displays und Abschnitt 2. |
 | Pfeil „–“ bei einzelnen Räumen | Der Raum ist nicht am Wegenetz angebunden oder vom Display aus nicht erreichbar. |
 | Falsche Richtung | Marker oder Wegpunkt des Displays verschieben (Abschnitt 2, Punkt 4). |
