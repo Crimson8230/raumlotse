@@ -16,7 +16,7 @@
 - Q: Where does the server run? → A: On a host in the internet that the TRMNL can reach; transport security and token secrecy therefore matter.
 - Q: Do the neighbor strips of the design stay? → A: Yes, display-only, without any actions. A stray note on the design board about check-in/cancel actions in the strips was an error and is void.
 - Q: Does the check-in QR code stay on the door sign? → A: Yes, right-aligned next to the room name.
-- Q: What comes first? → A: Feature 022 (public event title) is implemented and merged before this feature; this feature uses its event title and event type.
+- Q: What comes first? → A: Feature 022 (public event title) is implemented and merged before this feature; this feature uses its event title. Feature 022 has no event *type* (the design board's "ÜBUNG" label); the type is not part of this feature, the "JETZT" block shows the title only (a type field can be added later).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -48,7 +48,7 @@ As a visitor in front of a room, I want to see the room, what is happening now, 
 
 **Acceptance Scenarios**:
 
-1. **Given** a room with a current event, **When** the sign is shown, **Then** it shows the house and floor, current time and date, the room name large, a block "JETZT" with event type, event title and time range, a line "Danach" with the next event and its time range, a day strip from 08:00 to 20:00 with busy periods, free periods and a "now" marker, and a footer "Stand … · nächste Aktualisierung …".
+1. **Given** a room with a current event, **When** the sign is shown, **Then** it shows the house and floor, current time and date, the room name large, a block "JETZT" with event title and time range, a line "Danach" with the next event and its time range, a day strip from 08:00 to 20:00 with busy periods, free periods and a "now" marker, and a footer "Stand … · nächste Aktualisierung …".
 2. **Given** a room without a current event, **When** the sign is shown, **Then** the "JETZT" block states that the room is free (and until when, if a next event exists) instead of showing an empty block.
 3. **Given** a room without further events today, **When** the sign is shown, **Then** the "Danach" line states that nothing further is planned today.
 4. **Given** neighbor rooms to the left and/or right (Feature 024), **When** the sign is shown, **Then** a narrow strip on the respective side shows direction arrow, room name, free/busy status and the neighbor's current or next event title; the strips are display-only with no actions; a side without a neighbor shows no strip.
@@ -123,7 +123,7 @@ As the person running the demo, I want a German step-by-step guide using our exa
 
 **Display data**
 
-- **FR-009**: For a valid token the system MUST provide the door-sign data of that room in one consistent read-only form: house and floor, room name, current event (type, title, time range), next event (title, time range), the day's occupancy for the day strip, neighbors (direction, name, free/busy status, current or next event title), check-in link, time of last update and time of next refresh.
+- **FR-009**: For a valid token the system MUST provide the door-sign data of that room in one consistent read-only form: house and floor, room name, current event (title, time range), next event (title, time range), the day's occupancy for the day strip, neighbors (direction, name, free/busy status, current or next event title), check-in link, time of last update and time of next refresh.
 - **FR-010**: Display data MUST contain no personal names and no notes; only event titles and times, as defined by Feature 022.
 - **FR-011**: The display data MUST NOT reveal anything about rooms other than the token's room and its neighbors' name, direction, status and event title.
 - **FR-012**: The day strip MUST cover 08:00–20:00 of the current day and mark busy periods, free periods and the current time.
@@ -166,7 +166,7 @@ As the person running the demo, I want a German step-by-step guide using our exa
 - **Display device**: A paired TRMNL, identified by its device identifier; bound to one room via its token; has last contact time, last delivered image and device status as reported.
 - **Door-sign data**: Read-only snapshot for one room: house/floor, name, current event, next event, day occupancy, neighbors, check-in link, update and refresh times.
 - **Door-sign image**: The rendered 800×480 gray-level picture of a room's door-sign data at a point in time, identified by a content-dependent name.
-- **Event (from Feature 022)**: A reservation's public event type and title that the sign shows instead of any person.
+- **Event (from Feature 022)**: A reservation's public event title that the sign shows instead of any person.
 
 ## Success Criteria *(mandatory)*
 
@@ -183,7 +183,7 @@ As the person running the demo, I want a German step-by-step guide using our exa
 
 ## Assumptions
 
-- Feature 022 (public event title and type) is merged before work on this feature begins; the sign relies on its event title and type fields and its rule that titles contain no personal names.
+- Feature 022 (public event title) is implemented before work on this feature begins (it is on branch `022-public-event-title` and this branch is based on it); the sign relies on its event title and its rule that titles contain no personal names. An event type is not part of 022 and not shown on the sign.
 - Feature 023 (path network) and Feature 024 (neighbors) are available; the sign uses their neighbor data and omits the strips where none exist.
 - The TRMNL OG is used; other TRMNL models, the cloud plugin mechanisms of TRMNL and multi-device playlists are out of scope.
 - The server runs on a host reachable from the internet, with an encrypted connection provided in front of the application (for example by a reverse proxy); obtaining a domain and certificate is part of the guide, not of the application.
