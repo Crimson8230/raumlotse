@@ -35,6 +35,11 @@ function RoomEditRedirect() {
   return <Navigate to={`/admin/rooms/${roomId}/edit`} replace />
 }
 
+function MapRedirect() {
+  const { mapId } = useParams()
+  return <Navigate to={`/admin/maps/${mapId}`} replace />
+}
+
 /**
  * Two address spaces (feature 013): everything outside `/admin` is the user view for any signed-in user,
  * everything under `/admin` is administration and requires administration mode.
@@ -60,8 +65,6 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/settings" element={<PersonalSettingsPage />} />
           <Route element={<RequirePermission any={['READ']} />}>
-            <Route path="/maps" element={<MapPage />} />
-            <Route path="/maps/:mapId" element={<MapPage />} />
             <Route path="/rooms" element={<RoomListPage />} />
             <Route path="/rooms/:roomId" element={<RoomDetailPage />} />
             <Route path="/rooms/:roomId/display" element={<RoomDisplayPage />} />
@@ -101,6 +104,8 @@ function App() {
           <Route path="/locations" element={<Navigate to="/admin/locations" replace />} />
           <Route path="/rooms/new" element={<Navigate to="/admin/rooms/new" replace />} />
           <Route path="/rooms/:roomId/edit" element={<RoomEditRedirect />} />
+          <Route path="/maps" element={<Navigate to="/admin/maps" replace />} />
+          <Route path="/maps/:mapId" element={<MapRedirect />} />
         </Route>
       </Routes>
       </AppearanceProvider>

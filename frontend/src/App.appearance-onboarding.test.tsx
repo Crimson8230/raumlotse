@@ -28,17 +28,17 @@ describe('appearance onboarding routes', () => {
     const user = userEvent.setup()
     render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: /Farbschema auswählen/ })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Raumlotse' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Übersicht' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: /Dunkel/ }))
     await user.click(screen.getByRole('button', { name: 'Auswahl speichern' }))
-    expect(await screen.findByRole('heading', { name: 'Raumlotse' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Übersicht' })).toBeInTheDocument()
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
   })
 
   it('does not prompt a pre-existing account', async () => {
     theme.getThemePreference.mockResolvedValue({ effectiveTheme: 'LIGHT', selectedTheme: null, onboardingPending: false })
     render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
-    expect(await screen.findByRole('heading', { name: 'Raumlotse' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Übersicht' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /Farbschema auswählen/ })).not.toBeInTheDocument()
   })
 
@@ -47,7 +47,7 @@ describe('appearance onboarding routes', () => {
     render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: /Farbschema auswählen/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Später auswählen' }))
-    expect(await screen.findByRole('heading', { name: 'Raumlotse' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Übersicht' })).toBeInTheDocument()
     expect(theme.skipThemeOnboarding).toHaveBeenCalledOnce()
   })
 
@@ -57,9 +57,9 @@ describe('appearance onboarding routes', () => {
     const user = userEvent.setup()
     render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
     expect(await screen.findByRole('alert')).toHaveTextContent('Farbschema konnte nicht geladen werden')
-    expect(screen.queryByRole('heading', { name: 'Raumlotse' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Übersicht' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
-    expect(await screen.findByRole('heading', { name: 'Raumlotse' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Übersicht' })).toBeInTheDocument()
     expect(theme.getThemePreference).toHaveBeenCalledTimes(2)
   })
 

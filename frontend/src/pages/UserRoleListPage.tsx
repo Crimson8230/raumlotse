@@ -28,6 +28,7 @@ export default function UserRoleListPage() {
   const current = result?.query === query ? result : null
   return <main id="inhalt" className="role-page">
     <h1>Benutzerrollen</h1>
+    <p><Link to="/admin/roles">Rollenrechte bearbeiten</Link></p>
     <form className="role-search" onSubmit={event => { event.preventDefault(); setQuery({ q: draft.trim(), page: 0, attempt: 0 }) }}>
       <Field label="Name oder Kontokennung">
         {control => <input {...control} type="search" maxLength={100} value={draft} onChange={e => setDraft(e.target.value)} />}

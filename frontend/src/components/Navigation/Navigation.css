@@ -4,13 +4,61 @@
 }
 
 .nav-inner {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
-  width: min(1120px, calc(100% - 32px));
-  margin: 0 auto;
+  /* Linker Rand ist in beiden Modi gleich, damit Logo und „Übersicht“ nie wandern; der Administrationsmodus
+     verbreitert die Leiste nur nach rechts. */
+  width: auto;
+  max-width: 1120px;
+  margin-inline: max(16px, calc((100% - 1120px) / 2));
+}
+
+/* Das Logo steht links neben der Inhaltsspalte, damit „Übersicht“ bündig mit dem Seiteninhalt bleibt.
+   Ist links kein Platz, steht es als erstes Element in der Zeile. */
+.nav-logo {
+  display: flex;
+  align-items: center;
+  color: var(--color-text);
+}
+
+.nav-logo:hover {
+  background: transparent;
+  color: var(--color-text);
+}
+
+/* Wortmarke ≈ 132 px breit. Sie steht links neben der Spalte, wenn dort Platz ist (1120 px + 2 × 164 px),
+   sonst als erstes Element in der Zeile. */
+@media (min-width: 1450px) {
+  .nav-logo {
+    position: absolute;
+    top: 50%;
+    right: 100%;
+    margin-right: var(--space-4);
+    transform: translateY(-50%);
+  }
+}
+
+/* Im Administrationsmodus sind es neun Links: die Spalte reicht bis an den rechten Rand. */
+.nav-admin .nav-inner {
+  max-width: none;
+  margin-right: 16px;
+}
+
+.nav-list:not(.nav-end) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.nav-end {
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: var(--space-4);
 }
 
 .nav-list {
@@ -51,25 +99,13 @@
 
 .nav-admin-mode {
   display: flex;
-  flex: 0 0 auto;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--space-3);
-  margin-left: auto;
   padding: var(--space-1) 0;
 }
 
-/* Indikator und Schalter brechen nie in sich um: passt der Block nicht neben die Links, rutscht er als Ganzes in die nächste Zeile. */
-.nav-admin-indicator,
 .nav-admin-mode button {
   white-space: nowrap;
-}
-
-.nav-admin-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-weight: 700;
 }
 
 /* Im Administrationsmodus sind es bis zu zehn Links: enger setzen, damit möglichst alles in eine Zeile passt. */
@@ -89,6 +125,8 @@
   color: var(--color-background);
 }
 
+.nav-admin .nav-logo,
+.nav-admin .nav-logo:hover,
 .nav-admin .nav-link,
 .nav-admin .nav-link:hover,
 .nav-admin .nav-link[aria-current='page'] {

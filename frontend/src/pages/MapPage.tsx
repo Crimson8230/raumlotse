@@ -341,7 +341,7 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
 
   return (
     <main id="inhalt" className="map-page">
-      <h1>{editable ? 'Karten bearbeiten' : 'Karten'}</h1>
+      <h1>Karten</h1>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {maps && (
         <MapSelector

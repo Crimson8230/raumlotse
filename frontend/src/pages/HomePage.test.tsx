@@ -2,10 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import HomePage from './HomePage'
-import * as healthApi from '../API/health'
 import * as reservationsApi from '../API/reservations'
 
-vi.mock('../API/health')
 vi.mock('../API/reservations')
 vi.mock('../auth/useCurrentRoles', () => ({ useCurrentRoles: () => ({
   loading: false, failed: mockRolesFailed,
@@ -23,7 +21,6 @@ vi.mock('../auth/useAuth', () => ({
   useAuth: () => mockAuthState,
 }))
 
-const health = vi.mocked(healthApi)
 const reservations = vi.mocked(reservationsApi)
 
 describe('HomePage', () => {
@@ -35,32 +32,19 @@ describe('HomePage', () => {
     }
     mockPermissions = ['READ']
     mockRolesFailed = false
-    health.getHealth.mockResolvedValue({ status: 'UP' })
     reservations.getMyUpcomingReservations.mockResolvedValue([])
   })
 
-  it('shows the pending health check with the loading status class', () => {
-    health.getHealth.mockReturnValue(new Promise(() => {}))
-
+  it('shows the page title without a subtitle or backend status', () => {
     render(
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>,
     )
 
-    expect(screen.getByText('checking...')).toHaveClass('status-loading')
-  })
-
-  it('shows an unreachable backend with the semantic error status class', async () => {
-    health.getHealth.mockRejectedValue(new Error('network error'))
-
-    render(
-      <MemoryRouter>
-        <HomePage />
-      </MemoryRouter>,
-    )
-
-    expect(await screen.findByText('unreachable')).toHaveClass('status-unreachable')
+    expect(screen.getByRole('heading', { level: 1, name: 'Übersicht' })).toBeVisible()
+    expect(screen.queryByText(/Backend-Status/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Seminar- und Unterrichtsraumreservierung/)).not.toBeInTheDocument()
   })
 
   it('omits MyUpcomingReservations from the DOM when visitor is unauthenticated', () => {
