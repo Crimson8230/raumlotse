@@ -10,7 +10,7 @@
 | revoked_at | timestamptz null | set by revoke and by rotate (old token) |
 | last_used_at | timestamptz null | updated at most once a minute |
 
-Rules: create (no active token) → secret returned once; rotate → old revoked, new created, devices paired to the old token become unpaired; revoke → token and its paired devices lose access immediately. Room deletion/deactivation revokes tokens.
+Rules: created automatically on first pairing or on request (secret shown once for browser use); rotate → old revoked, new created, devices bound to the room keep working; revoke → the room's devices lose access until a token exists again. Room deletion/deactivation revokes tokens.
 
 ## display_device (new)
 | Column | Type | Rules |
@@ -19,7 +19,7 @@ Rules: create (no active token) → secret returned once; rotate → old revoked
 | device_id | varchar(32) unique | the device's `ID` header (MAC address), normalised upper case |
 | friendly_id | varchar(6) unique | shown on the setup screen, e.g. `A1B2C3` |
 | access_token_hash | char(64) | SHA-256 of the device's access token issued by `/api/setup` |
-| display_token_id | uuid FK display_token null | pairing; null = unpaired (setup screen) |
+| room_id | uuid FK room null | pairing by room; null = unpaired (setup screen); access additionally requires an active display token of that room |
 | last_seen_at, battery_voltage, rssi, firmware_version | optional telemetry | from request headers/`/api/log`; bounded lengths, no free text stored beyond 500 chars |
 | created_at | timestamptz | |
 
@@ -27,7 +27,7 @@ Rules: create (no active token) → secret returned once; rotate → old revoked
 `check_in_code varchar(8)` unique, nullable; filled on demand; used by the short link `/c/{code}`.
 
 ## Door-sign feed (not stored)
-Read model built per request: `house`, `floor`, `room` (id, name), `now` (rounded to refresh), `current` {title, start, end} | null, `next` {title, start} | null, `day` [{start,end,state}] 08:00–20:00, `neighbors` {left,right} each {name, status, eventTitle} | null, `checkInUrl`, `generatedAt`, `nextRefreshAt`. No `createdBy`, `reservedFor`, `note`, attendees or device data.
+Read model built per request: `house`, `floor`, `room` (id, name), `current` {title, start, end} | null, `next` {title, start} | null, `day` [{start,end,state}] 08:00–20:00, `neighbors` {left,right} each {name, status, eventTitle} | null, `checkInUrl`, `nextChangeAt` (next start/end, used for the adaptive refresh). No clock/date field. No `createdBy`, `reservedFor`, `note`, attendees or device data.
 
 ## State
-Device: UNREGISTERED → REGISTERED/UNPAIRED (setup screen) → PAIRED (shows room) → UNPAIRED (token revoked/rotated or admin unpairs).
+Device: UNREGISTERED → REGISTERED/UNPAIRED (setup screen) → PAIRED (shows room) → UNPAIRED (admin unpairs); token revoked → stays paired but receives a "not authorized" screen.

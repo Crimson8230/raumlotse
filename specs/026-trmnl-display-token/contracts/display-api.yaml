@@ -73,13 +73,13 @@ paths:
         '401': {description: Unknown or revoked token}
         '429': {description: Rate limit exceeded}
   /api/admin/rooms/{roomId}/display-token:
-    put: {summary: Create or rotate (secret returned once), responses: {'200': {description: "{token, createdAt}"}}}
+    put: {summary: Create or rotate (secret returned once; devices stay paired), responses: {'200': {description: "{token, createdAt}"}}}
     delete: {summary: Revoke, responses: {'204': {description: Revoked}}}
     get: {summary: Status (active, created, last used) without the secret, responses: {'200': {description: OK}}}
   /api/admin/display-devices:
     get: {summary: List registered devices, responses: {'200': {description: OK}}}
-  /api/admin/display-devices/{friendlyId}/pairing:
-    put: {summary: Pair with a room's active token (body roomId), responses: {'204': {description: Paired}, '404': {description: Unknown device or room without active token}}}
+  /api/admin/display-devices/{friendlyId}/room:
+    put: {summary: Pair with a room (body roomId); creates the room's display token if none is active, responses: {'204': {description: Paired}, '404': {description: Unknown device or room}}}
     delete: {summary: Unpair, responses: {'204': {description: Unpaired}}}
   /c/{code}:
     get: {summary: Short check-in link, responses: {'302': {description: Redirect to /rooms/{id}/check-in}, '404': {description: Unknown code}}}
@@ -89,23 +89,21 @@ components:
   schemas:
     DoorSign:
       type: object
-      required: [house, floor, room, now, day, checkInUrl, generatedAt, nextRefreshAt]
+      required: [house, floor, room, day, checkInUrl, nextChangeAt]
       properties:
         house: {type: string}
         floor: {type: string}
         room: {type: object, properties: {id: {type: string}, name: {type: string}}}
-        now: {type: string, format: date-time}
         current: {type: object, nullable: true, properties: {title: {type: string, nullable: true}, start: {type: string, format: date-time}, end: {type: string, format: date-time}}}
         next: {type: object, nullable: true, properties: {title: {type: string, nullable: true}, start: {type: string, format: date-time}}}
-        day: {type: array, items: {type: object, properties: {start: {type: string, format: date-time}, end: {type: string, format: date-time}, state: {type: string, enum: [BUSY]}}}}
+        day: {type: array, items: {type: object, properties: {start: {type: string, format: date-time}, end: {type: string, format: date-time}, state: {type: string, enum: [BUSY]}}}, description: Busy periods 08:00-20:00 Europe/Berlin}
         neighbors:
           type: object
           properties:
             left: {$ref: '#/components/schemas/Neighbor'}
             right: {$ref: '#/components/schemas/Neighbor'}
         checkInUrl: {type: string, maxLength: 45}
-        generatedAt: {type: string, format: date-time}
-        nextRefreshAt: {type: string, format: date-time}
+        nextChangeAt: {type: string, format: date-time, nullable: true}
     Neighbor:
       type: object
       nullable: true
