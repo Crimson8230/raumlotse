@@ -84,6 +84,20 @@ class AuthorizationMatrixTest {
         assertThat(RoleAccessFilter.classify("POST", "/api/maps/example-id/floor-displays")).isNull();
     }
 
+    /** Feature 028: the entrance is map maintenance (MAP_MANAGE); reading it and the directions needs READ. */
+    @Test void entranceAndDirectionsAreProtected() {
+        var read = new RoleAccessFilter.Rule(PermissionCode.READ, false);
+        var manage = new RoleAccessFilter.Rule(PermissionCode.MAP_MANAGE, false);
+        assertThat(RoleAccessFilter.classify("GET", "/api/rooms/example-id/directions")).isEqualTo(read);
+        assertThat(RoleAccessFilter.classify("GET", "/api/maps/example-id/entrance")).isEqualTo(read);
+        assertThat(RoleAccessFilter.classify("PUT", "/api/maps/example-id/entrance")).isEqualTo(manage);
+        assertThat(RoleAccessFilter.classify("DELETE", "/api/maps/example-id/entrance")).isEqualTo(manage);
+        assertThat(RoleAccessFilter.classify("PUT", "/api/maps/example-id/entrance/path-attachment")).isEqualTo(manage);
+        assertThat(RoleAccessFilter.classify("DELETE", "/api/maps/example-id/entrance/path-attachment")).isEqualTo(manage);
+        assertThat(RoleAccessFilter.classify("POST", "/api/maps/example-id/entrance")).isNull();
+        assertThat(RoleAccessFilter.classify("POST", "/api/rooms/example-id/directions")).isNull();
+    }
+
     @Test void favoriteRoomsOfTheCurrentUserNeedReadPermission() {
         var read = new RoleAccessFilter.Rule(PermissionCode.READ, false);
         assertThat(RoleAccessFilter.classify("GET", "/api/me/favorite-rooms")).isEqualTo(read);

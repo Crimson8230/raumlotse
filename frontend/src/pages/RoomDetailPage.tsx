@@ -10,6 +10,7 @@ import { FavoriteToggle } from '../components/FavoriteToggle/FavoriteToggle'
 import { ReservationForm } from '../components/ReservationForm/ReservationForm'
 import { ReservationList } from '../components/ReservationList/ReservationList'
 import { RoomOverview } from '../components/RoomOverview/RoomOverview'
+import { RoomDirections } from '../components/Directions/RoomDirections'
 import { RoomDayOccupancy } from '../components/RoomDayOccupancy/RoomDayOccupancy'
 import { CheckInQrCode } from '../components/CheckInQrCode/CheckInQrCode'
 import { RoomDeviceControlsDialog } from '../components/RoomDeviceControls/RoomDeviceControlsDialog'
@@ -288,6 +289,8 @@ export default function RoomDetailPage() {
           />
         </section>
       )}
+
+      <RoomDirections roomId={room.id} />
 
       <RoomOverview room={room} equipmentNames={equipmentNames} />
     </main>

@@ -8,6 +8,7 @@ import { ApiError } from '../API/client'
 import * as buildingsApi from '../API/buildings'
 import * as floorsApi from '../API/floors'
 import * as pathApi from '../API/pathNetwork'
+import * as entranceApi from '../API/entrance'
 import { sampleNetwork } from '../components/PathNetwork/fixtures'
 import type { MapDetail, MapSummary } from '../types/map'
 
@@ -15,6 +16,7 @@ vi.mock('../API/maps')
 vi.mock('../API/buildings')
 vi.mock('../API/floors')
 vi.mock('../API/pathNetwork')
+vi.mock('../API/entrance')
 vi.mock('../auth/useCurrentRoles', () => ({ useCurrentRoles: () => ({
   permissions: refreshingNow ? [] : rightsOverride ?? (editable ? ['READ', 'MAP_MANAGE', 'ROOM_PLACEMENT_MANAGE', 'CONNECTION_MANAGE'] : ['READ']),
   refreshing: refreshingNow,
@@ -426,3 +428,68 @@ describe('MapPage path network', () => {
   })
 })
 
+
+describe('MapPage building entrance (feature 028)', () => {
+  const entrance = vi.mocked(entranceApi)
+  const placed = { id: 'e1', buildingId: 'b1', mapId: 'm1', x: 0.5, y: 0.5, waypointId: null, attached: false }
+
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, right: 200, bottom: 100, width: 200, height: 100, toJSON: () => ({}),
+    })
+    maps.listMaps.mockResolvedValue([summary('m1', 'Haus A – EG')])
+    maps.getMap.mockResolvedValue(detail('m1', 'Haus A – EG'))
+  })
+
+  it('loads nothing until the entrance layer is switched on, then shows it read-only to a viewer', async () => {
+    entrance.getEntrance.mockResolvedValue(placed)
+    renderPage()
+    await userEvent.click(await screen.findByLabelText('Eingang anzeigen'))
+    expect(await screen.findByRole('img', { name: 'Gebäudeeingang' })).toBeInTheDocument()
+    expect(entrance.getEntrance).toHaveBeenCalledWith('m1')
+    expect(screen.getByText(/nicht am Wegenetz angebunden/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Eingang verschieben' })).not.toBeInTheDocument()
+  })
+
+  it('does not request the entrance while the layer is off', async () => {
+    renderPage()
+    await screen.findByLabelText('Eingang anzeigen')
+    expect(entrance.getEntrance).not.toHaveBeenCalled()
+  })
+
+  it('lets a map maintainer set the entrance with a click on the map and reloads it', async () => {
+    editable = true
+    entrance.getEntrance.mockResolvedValueOnce(null).mockResolvedValue(placed)
+    entrance.putEntrance.mockResolvedValue(placed)
+    renderPage('/admin/maps')
+    await userEvent.click(await screen.findByLabelText('Eingang anzeigen'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Eingang setzen' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Klicken Sie auf die Karte')
+
+    fireEvent.click(screen.getByRole('img', { name: /grundriss/i }), { clientX: 100, clientY: 50 })
+
+    await waitFor(() => expect(entrance.putEntrance).toHaveBeenCalledWith('m1', { x: 0.5, y: 0.5 }))
+    expect(await screen.findByRole('img', { name: 'Gebäudeeingang' })).toBeInTheDocument()
+  })
+
+  it('shows the server message when the entrance is rejected', async () => {
+    editable = true
+    entrance.getEntrance.mockResolvedValue(null)
+    entrance.putEntrance.mockRejectedValue(new ApiError(409, { detail: 'Der Eingang kann nur im Erdgeschoss gesetzt werden.' } as never))
+    renderPage('/admin/maps')
+    await userEvent.click(await screen.findByLabelText('Eingang anzeigen'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Eingang setzen' }))
+    fireEvent.click(screen.getByRole('img', { name: /grundriss/i }), { clientX: 100, clientY: 50 })
+    expect(await screen.findByRole('alert')).toHaveTextContent('nur im Erdgeschoss')
+  })
+
+  it('removes the entrance', async () => {
+    editable = true
+    entrance.getEntrance.mockResolvedValue(placed)
+    entrance.deleteEntrance.mockResolvedValue(undefined)
+    renderPage('/admin/maps')
+    await userEvent.click(await screen.findByLabelText('Eingang anzeigen'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Eingang entfernen' }))
+    await waitFor(() => expect(entrance.deleteEntrance).toHaveBeenCalledWith('m1'))
+  })
+})
