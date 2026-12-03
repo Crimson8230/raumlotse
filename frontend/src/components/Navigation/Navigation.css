@@ -17,8 +17,8 @@
   margin-inline: max(16px, calc((100% - 1120px) / 2));
 }
 
-/* Das Logo steht links neben der Inhaltsspalte, damit „Übersicht“ bündig mit dem Seiteninhalt bleibt.
-   Ist links kein Platz, steht es als erstes Element in der Zeile. */
+/* Normal steht das Logo als erstes Element in der Zeile, bündig mit dem linken Inhaltsrand. Im Administrationsmodus
+   weicht es nach links neben die Spalte aus (siehe unten), damit „Übersicht“ nicht wandert. */
 .nav-logo {
   display: flex;
   align-items: center;
@@ -30,10 +30,9 @@
   color: var(--color-text);
 }
 
-/* Wortmarke ≈ 132 px breit. Sie steht links neben der Spalte, wenn dort Platz ist (1120 px + 2 × 164 px),
-   sonst als erstes Element in der Zeile. */
+/* Wortmarke ≈ 132 px breit; links neben der Spalte ist Platz ab 1120 px + 2 × 164 px. */
 @media (min-width: 1450px) {
-  .nav-logo {
+  .nav-admin .nav-logo {
     position: absolute;
     top: 50%;
     right: 100%;
