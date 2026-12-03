@@ -4,6 +4,8 @@ Diese Anleitung zeigt, wie ein neues **TRMNL OG** (E-Ink, 800 × 480) das Türsc
 
 > **Stand der Überprüfung:** Die Server-Seite ist automatisiert getestet. Die Schritte am Gerät (Abschnitte 3 und 4) stammen aus der TRMNL-Dokumentation und wurden noch nicht mit dem echten Gerät durchgespielt; Bezeichnungen im Einrichtungsportal können abweichen. Abweichungen bitte hier nachtragen.
 
+> Für einen normalen Bildschirm mit Übersicht über eine ganze Etage (inklusive Richtungen und Wegzeiten) siehe [`ETAGENDISPLAY-EINRICHTUNG.md`](ETAGENDISPLAY-EINRICHTUNG.md).
+
 ## 0. Voraussetzungen
 
 - Raumlotse läuft im Internet unter einer **https-Adresse** (hier CloudFront; im Folgenden `https://raumlotse.example.org` als Platzhalter), und die Anpassungen aus [`UEBERGABE-COMPOSE-TRMNL.md`](UEBERGABE-COMPOSE-TRMNL.md) sind eingespielt (insbesondere `APP_PUBLIC_BASE_URL`).

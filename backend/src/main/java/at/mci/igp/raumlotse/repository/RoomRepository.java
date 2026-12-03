@@ -32,6 +32,9 @@ public interface RoomRepository extends JpaRepository<Room, UUID> {
 
     List<Room> findByStatus(EntityStatus status);
 
+    /** Rooms of one floor in the given status (feature 027: the floor display lists the active rooms). */
+    List<Room> findByFloor_IdAndStatus(UUID floorId, EntityStatus status);
+
     boolean existsByFloorId(UUID floorId);
 
     // Search candidates (feature 008): room, floor, and building all active. Two methods instead of a nullable

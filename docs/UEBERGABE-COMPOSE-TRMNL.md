@@ -1,6 +1,6 @@
 # Übergabe: Anpassungen für das TRMNL-Türschild (Feature 026) im AWS-Setup
 
-Für die Person, die das AWS-Setup betreibt. Grundlage ist das zugesandte `docker-compose.yml` und die Beschreibung des Aufbaus:
+Grundlage ist das `docker-compose.yml` und die Beschreibung des Aufbaus:
 
 - **EC2:** `docker compose` mit `db` (Postgres) und `backend` (Image aus ECR, `…/raumlotse-backend:latest`)
 - **S3:** das Frontend als statische Dateien
@@ -19,7 +19,7 @@ aws ecr get-login-password --region eu-north-1 | docker login --username AWS --p
 docker push 566255311557.dkr.ecr.eu-north-1.amazonaws.com/raumlotse-backend:latest
 ```
 
-Falls das Image bisher über eine Pipeline gebaut wird, diese verwenden. Das Backend enthält neu: Datenbank-Migration `V22` (legt Tabellen und eine Spalte an, löscht nichts), Schriften und eine QR-Bibliothek.
+Falls das Image bisher über eine Pipeline gebaut wird, diese verwenden. Das Backend enthält neu: Datenbank-Migration, Schriften und eine QR-Bibliothek.
 
 ## 2. Compose-File und `.env` auf dem EC2
 
@@ -45,7 +45,6 @@ Dann auf dem EC2:
 ```bash
 docker compose pull backend
 docker compose up -d backend
-docker compose logs backend | grep -i "version \"22\""     # Migration V22 wurde ausgeführt
 ```
 
 ## 3. Frontend neu bauen und nach S3 hochladen
@@ -91,3 +90,17 @@ Zu 1: Kommt „400 Geräte-ID fehlt“, werden die Header in CloudFront nicht we
 - [ ] CloudFront `/api/*`: alle Methoden, CachingDisabled, Header `ID` und `Access-Token` werden weitergereicht
 - [ ] Security Group: 8080 nur von CloudFront, 5432 nicht öffentlich
 - [ ] Beide `curl`-Prüfungen liefern die erwarteten Antworten
+
+---
+
+# Nachtrag: Etagen-Display (Feature 027)
+
+**Für Compose und AWS ändert sich nichts Neues:** kein neuer Container, kein neuer Port, keine neue Umgebungsvariable, kein neues CloudFront-Behavior. Der Aufruf der Etagen-Anzeige läuft über `/api/floor-display` und damit über das vorhandene Behavior für `/api/*`. Zu tun ist nur:
+
+1. **Neues Backend-Image** wie in Schritt 1 (enthält die Migration **V23**; sie legt nur neue Tabellen an und ändert keine bestehende, Karten, Marker und Wege bleiben unberührt). **Vorher ein Backup der Datenbank ziehen**, zum Beispiel `docker compose exec db pg_dump -U <Benutzer> <Datenbank> > raumlotse-vor-v23.sql`. Im Log erscheint „Migrating schema … to version 23“.
+2. **Frontend neu bauen und nach S3 hochladen, CloudFront invalidieren** wie in Schritt 3.
+3. **CloudFront/S3: die Seite `/display/floor`** ist wie `/display/sign` eine normale Seite der App und braucht dieselbe Regel „Fehlerseite → `/index.html`“. Ist sie für `/display/sign` eingerichtet (die allgemeine 403/404-Regel), gilt sie auch hier. Der Header `Authorization` muss weitergereicht werden (siehe Schritt 4, steht dort schon).
+
+Prüfen: `curl -i https://dxxxxxxxxxxxx.cloudfront.net/api/floor-display` liefert **401** (JSON mit `DISPLAY_UNAUTHORIZED`), und `https://dxxxxxxxxxxxx.cloudfront.net/display/floor` zeigt die App-Seite („Kein Zugangstoken in der Adresse“), keine Fehlerseite von CloudFront.
+
+Zum Abhaken: [ ] Backup, [ ] Image mit V23 im Log, [ ] Frontend hochgeladen und invalidiert, [ ] beide Prüfungen oben. Einrichtung des Displays selbst: [`ETAGENDISPLAY-EINRICHTUNG.md`](ETAGENDISPLAY-EINRICHTUNG.md).

@@ -78,6 +78,17 @@ public class RoleAccessFilter extends OncePerRequestFilter {
         add(result, "GET", "/api/admin/display-devices", ADMIN);
         add(result, "PUT", "/api/admin/display-devices/[^/]+/room", ADMIN);
         add(result, "DELETE", "/api/admin/display-devices/[^/]+/room", ADMIN);
+        // Feature 027: floor displays (administration, map placement, read access of the map layer)
+        add(result, "GET", "/api/admin/floors/[^/]+/displays", ADMIN);
+        add(result, "POST", "/api/admin/floors/[^/]+/displays", ADMIN);
+        add(result, "PUT", "/api/admin/floor-displays/[^/]+", ADMIN);
+        add(result, "DELETE", "/api/admin/floor-displays/[^/]+", ADMIN);
+        add(result, "GET", "/api/admin/floor-displays/[^/]+/token", ADMIN);
+        add(result, "PUT", "/api/admin/floor-displays/[^/]+/token", ADMIN);
+        add(result, "DELETE", "/api/admin/floor-displays/[^/]+/token", ADMIN);
+        add(result, "GET", "/api/maps/[^/]+/floor-displays", PermissionCode.READ);
+        add(result, "PUT", "/api/maps/[^/]+/floor-displays/[^/]+/(placement|path-attachment)", PermissionCode.MAP_MANAGE);
+        add(result, "DELETE", "/api/maps/[^/]+/floor-displays/[^/]+/(placement|path-attachment)", PermissionCode.MAP_MANAGE);
         add(result, "GET", "/api/admin/check-in-settings", ADMIN);
         add(result, "PUT", "/api/admin/check-in-settings", ADMIN);
         add(result, "POST", "/api/admin/rooms/[^/]+/presence-events", ADMIN);
@@ -155,6 +166,7 @@ public class RoleAccessFilter extends OncePerRequestFilter {
     /** Feature 026: TRMNL protocol and door-sign feed; authenticated by their own tokens, not by role. */
     private static boolean isPublicDisplayPath(String path) {
         return path.equals("/api/setup") || path.equals("/api/display") || path.equals("/api/door-sign")
+                || path.equals("/api/floor-display")
                 || path.matches("/api/display/image/[^/]+") || path.matches("/api/c/[^/]+");
     }
 
