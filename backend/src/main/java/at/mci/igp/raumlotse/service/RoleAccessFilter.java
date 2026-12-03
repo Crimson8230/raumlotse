@@ -58,6 +58,7 @@ public class RoleAccessFilter extends OncePerRequestFilter {
         add(result, "GET", "/api/rooms/[^/]+/check-in", IDENTITY);
         add(result, "GET", "/api/rooms/[^/]+/status", PermissionCode.READ);
         add(result, "GET", "/api/rooms/[^/]+/neighbors", PermissionCode.READ);
+        add(result, "GET", "/api/rooms/[^/]+/directions", PermissionCode.READ);
         add(result, "GET", "/api/rooms/[^/]+/door-sign", PermissionCode.READ);
         add(result, "GET", "/api/routes", PermissionCode.READ);
         add(result, "GET", "/api/me/favorite-rooms", PermissionCode.READ);
@@ -87,6 +88,9 @@ public class RoleAccessFilter extends OncePerRequestFilter {
         add(result, "PUT", "/api/admin/floor-displays/[^/]+/token", ADMIN);
         add(result, "DELETE", "/api/admin/floor-displays/[^/]+/token", ADMIN);
         add(result, "GET", "/api/maps/[^/]+/floor-displays", PermissionCode.READ);
+        add(result, "GET", "/api/maps/[^/]+/entrance", PermissionCode.READ);
+        add(result, "PUT", "/api/maps/[^/]+/entrance(/path-attachment)?", PermissionCode.MAP_MANAGE);
+        add(result, "DELETE", "/api/maps/[^/]+/entrance(/path-attachment)?", PermissionCode.MAP_MANAGE);
         add(result, "PUT", "/api/maps/[^/]+/floor-displays/[^/]+/(placement|path-attachment)", PermissionCode.MAP_MANAGE);
         add(result, "DELETE", "/api/maps/[^/]+/floor-displays/[^/]+/(placement|path-attachment)", PermissionCode.MAP_MANAGE);
         add(result, "GET", "/api/admin/check-in-settings", ADMIN);

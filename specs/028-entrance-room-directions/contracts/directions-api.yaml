@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: Raumlotse – Eingang und Wegbeschreibung (Feature 028)
+  version: 1.0.0
+paths:
+  /api/rooms/{roomId}/directions:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Wegbeschreibung vom Eingang des Gebäudes zum Raum (READ, nur lesend)
+      parameters:
+        - { name: accessibleOnly, in: query, required: false, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Beschreibung oder Grund, warum keine möglich ist (available=false)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Directions' } } }
+        '401': { description: nicht angemeldet }
+        '404': { description: Raum nicht gefunden }
+  /api/maps/{mapId}/entrance:
+    parameters:
+      - { name: mapId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Eingang des Gebäudes dieser Karte, falls er auf dieser Karte liegt (READ)
+      responses:
+        '200': { description: Eingang, content: { application/json: { schema: { $ref: '#/components/schemas/Entrance' } } } }
+        '204': { description: kein Eingang auf dieser Karte }
+        '404': { description: Karte nicht gefunden }
+    put:
+      summary: Eingang setzen oder verschieben (MAP_MANAGE); Anbindung bleibt beim Verschieben erhalten
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Position' } } } }
+      responses:
+        '200': { description: verschoben, content: { application/json: { schema: { $ref: '#/components/schemas/Entrance' } } } }
+        '201': { description: neu gesetzt, content: { application/json: { schema: { $ref: '#/components/schemas/Entrance' } } } }
+        '403': { description: keine Berechtigung }
+        '404': { description: Karte nicht gefunden }
+        '409': { description: Karte nicht im Erdgeschoss (ENTRANCE_NOT_GROUND_FLOOR) oder Gebäude hat Eingang auf anderer Karte (ENTRANCE_EXISTS) }
+        '422': { description: Position außerhalb 0..1 }
+    delete:
+      summary: Eingang entfernen (MAP_MANAGE)
+      responses: { '204': { description: entfernt }, '403': { description: keine Berechtigung }, '404': { description: kein Eingang } }
+  /api/maps/{mapId}/entrance/path-attachment:
+    parameters:
+      - { name: mapId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      summary: Eingang an einen Wegpunkt dieser Karte anbinden (MAP_MANAGE)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [waypointId], properties: { waypointId: { type: string, format: uuid } } } } }
+      responses:
+        '200': { description: angebunden, content: { application/json: { schema: { $ref: '#/components/schemas/Entrance' } } } }
+        '403': { description: keine Berechtigung }
+        '404': { description: Karte, Eingang oder Wegpunkt nicht gefunden }
+        '409': { description: Wegpunkt gehört zu anderer Karte }
+    delete:
+      summary: Anbindung lösen (MAP_MANAGE)
+      responses: { '204': { description: gelöst }, '403': { description: keine Berechtigung }, '404': { description: kein Eingang } }
+components:
+  schemas:
+    Position:
+      type: object
+      required: [x, y]
+      properties:
+        x: { type: number, minimum: 0, maximum: 1 }
+        y: { type: number, minimum: 0, maximum: 1 }
+    Entrance:
+      type: object
+      required: [id, buildingId, mapId, x, y, attached]
+      properties:
+        id: { type: string, format: uuid }
+        buildingId: { type: string, format: uuid }
+        mapId: { type: string, format: uuid }
+        x: { type: number }
+        y: { type: number }
+        waypointId: { type: string, format: uuid, nullable: true }
+        attached: { type: boolean }
+    Directions:
+      type: object
+      required: [roomId, accessibleOnly, available, steps]
+      properties:
+        roomId: { type: string, format: uuid }
+        accessibleOnly: { type: boolean }
+        available: { type: boolean }
+        reason:
+          type: string
+          nullable: true
+          enum: [NO_ENTRANCE, ENTRANCE_NOT_ATTACHED, ROOM_NOT_ATTACHED, SCALE_MISSING, NOT_CONNECTED, NO_ACCESSIBLE_ROUTE]
+        distanceMeters: { type: number, nullable: true }
+        walkingSeconds: { type: integer, nullable: true }
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/Step' }
+    Step:
+      type: object
+      required: [type, floorName]
+      properties:
+        type: { type: string, enum: [WALK, FLOOR_CHANGE, ARRIVE] }
+        floorName: { type: string }
+        direction: { type: string, nullable: true, enum: [STRAIGHT, LEFT, RIGHT] }
+        meters: { type: number, nullable: true }
+        connectionType: { type: string, nullable: true, enum: [STAIRS, ELEVATOR] }
+        connectionName: { type: string, nullable: true }
+        targetFloorName: { type: string, nullable: true }
+        roomName: { type: string, nullable: true }
+        doorSide: { type: string, nullable: true, enum: [LEFT, RIGHT] }

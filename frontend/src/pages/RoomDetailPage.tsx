@@ -10,6 +10,7 @@ import { FavoriteToggle } from '../components/FavoriteToggle/FavoriteToggle'
 import { ReservationForm } from '../components/ReservationForm/ReservationForm'
 import { ReservationList } from '../components/ReservationList/ReservationList'
 import { RoomOverview } from '../components/RoomOverview/RoomOverview'
+import { RoomDirections } from '../components/Directions/RoomDirections'
 import { RoomDayOccupancy } from '../components/RoomDayOccupancy/RoomDayOccupancy'
 import { CheckInQrCode } from '../components/CheckInQrCode/CheckInQrCode'
 import { RoomDeviceControlsDialog } from '../components/RoomDeviceControls/RoomDeviceControlsDialog'
@@ -18,7 +19,6 @@ import { checkInLink } from '../utils/checkInLink'
 import type { Room } from '../types/room'
 import type { Reservation } from '../types/reservation'
 import './RoomDetailPage.css'
-import { entityStatusLabel } from '../utils/labels'
 import { ErrorMessage, RoomName } from '../components/ui'
 import { formatApiError } from '../API/client'
 
@@ -203,16 +203,12 @@ export default function RoomDetailPage() {
         <RoomDeviceControlsDialog roomId={room.id} roomName={room.name} onClose={closeDeviceDialog} />
       )}
 
-      <dl className="panel room-detail-metadata">
-        <dt>Gebäude</dt>
-        <dd>{room.building.name}</dd>
-        <dt>Stockwerk</dt>
-        <dd>{room.floor.name}</dd>
-        <dt>Status</dt>
-        <dd className={room.status === 'ACTIVE' ? 'status-active' : 'status-deactivated'}>
-          {entityStatusLabel(room.status)}
-        </dd>
-      </dl>
+      <section className="panel room-detail-metadata" aria-label="Lage und Weg">
+        <p className="room-detail-location">
+          <span>{room.building.name}</span> · <span>{room.floor.name}</span>
+        </p>
+        <RoomDirections roomId={room.id} />
+      </section>
 
       {successMessage && (
         <p role="status" className="feedback-success">

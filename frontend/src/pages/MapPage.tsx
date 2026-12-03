@@ -36,6 +36,10 @@ import { attachFloorDisplay, detachFloorDisplay, placeFloorDisplay, removeFloorD
 import { DisplayAttachmentPanel } from '../components/FloorDisplay/DisplayAttachmentPanel'
 import { FloorDisplayLayer } from '../components/FloorDisplay/FloorDisplayLayer'
 import { useMapFloorDisplays } from '../components/FloorDisplay/useMapFloorDisplays'
+import { deleteEntrance, deleteEntranceAttachment, putEntrance, putEntranceAttachment } from '../API/entrance'
+import { EntranceLayer } from '../components/FloorMap/EntranceLayer'
+import { EntrancePanel } from '../components/PathNetwork/EntrancePanel'
+import { useMapEntrance } from '../components/PathNetwork/useMapEntrance'
 import { ConnectionLayer } from '../components/FloorMap/ConnectionLayer'
 import { MapCanvas } from '../components/FloorMap/MapCanvas'
 import { MapSelector } from '../components/FloorMap/MapSelector'
@@ -84,11 +88,16 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
   const [showDisplays, setShowDisplays] = useState(false)
   const [placingDisplayId, setPlacingDisplayId] = useState<string>()
   const [attachingDisplayId, setAttachingDisplayId] = useState<string>()
+  // Feature 028: the building entrance as another optional layer; it only adds to the existing ones.
+  const [showEntrance, setShowEntrance] = useState(false)
+  const [placingEntrance, setPlacingEntrance] = useState(false)
+  const [attachingEntrance, setAttachingEntrance] = useState(false)
 
   const selectedId = mapId ?? maps?.[0]?.id
   const paths = usePathNetwork(selectedId, showPaths)
   const pathEditing = showPaths && canEditPaths
   const floorDisplays = useMapFloorDisplays(selectedId, showDisplays)
+  const entrance = useMapEntrance(selectedId, showEntrance)
   // Only show the detail that belongs to the current selection; a stale one is dropped without an effect.
   const detail = loaded?.id === selectedId ? loaded : undefined
   const unplaced = loadedUnplaced?.mapId === selectedId ? loadedUnplaced?.rooms : undefined
@@ -192,8 +201,23 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
     }
   }
 
+  async function runEntrance(action: () => Promise<unknown>) {
+    setPathError(undefined)
+    try {
+      await action()
+      entrance.reload()
+    } catch (err) {
+      setPathError(formatApiError(err))
+    }
+  }
+
   function handleWaypointClick(waypointId: string) {
     if (!pathEditing || !selectedId) return
+    if (attachingEntrance) {
+      setAttachingEntrance(false)
+      void runEntrance(() => putEntranceAttachment(selectedId, waypointId))
+      return
+    }
     if (attachingDisplayId) {
       const displayId = attachingDisplayId
       setAttachingDisplayId(undefined)
@@ -246,6 +270,11 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
 
   async function handlePlace(position: Position) {
     if (!selectedId) return
+    if (placingEntrance) {
+      setPlacingEntrance(false)
+      void runEntrance(() => putEntrance(selectedId, position))
+      return
+    }
     if (placingDisplayId) {
       const displayId = placingDisplayId
       setPlacingDisplayId(undefined)
@@ -361,7 +390,7 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
           editable={canPlace}
           activeRoomId={activeRoomId}
           placementActive={
-            activeConnectionId !== undefined || placingDisplayId !== undefined || (pathEditing && (pathTool === 'add' || pathTool === 'reference'))
+            activeConnectionId !== undefined || placingDisplayId !== undefined || placingEntrance || (pathEditing && (pathTool === 'add' || pathTool === 'reference'))
           }
           onPlace={(position) => void handlePlace(position)}
           onMove={canPlace ? (roomId, position) => void applyPlacement(roomId, position) : undefined}
@@ -383,6 +412,13 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
               displays={floorDisplays.displays.placed}
               waypoints={paths.network?.waypoints}
               activeId={placingDisplayId ?? attachingDisplayId}
+            />
+          )}
+          {showEntrance && entrance.entrance && (
+            <EntranceLayer
+              entrance={entrance.entrance}
+              waypoints={paths.network?.waypoints}
+              active={placingEntrance || attachingEntrance}
             />
           )}
           {showPaths && paths.network && (
@@ -481,6 +517,37 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
               onAttach={(id) => { setPlacingDisplayId(undefined); setAttachingDisplayId(id) }}
               onDetach={(id) => void runDisplay(() => detachFloorDisplay(detail.id, id))}
               onRemove={(id) => void runDisplay(() => removeFloorDisplayPlacement(detail.id, id))}
+            />
+          )}
+        </section>
+      )}
+      {detail && (
+        <section aria-label="Gebäudeeingang" className="map-paths">
+          <h2>Gebäudeeingang</h2>
+          <label>
+            <input
+              type="checkbox"
+              checked={showEntrance}
+              onChange={(event) => {
+                setShowEntrance(event.target.checked)
+                setPlacingEntrance(false)
+                setAttachingEntrance(false)
+              }}
+            />{' '}
+            Eingang anzeigen
+          </label>
+          {showEntrance && (pathError ?? entrance.error) && <ErrorMessage>{pathError ?? entrance.error}</ErrorMessage>}
+          {showEntrance && entrance.entrance !== undefined && (
+            <EntrancePanel
+              entrance={entrance.entrance}
+              canEdit={canManageMaps}
+              canAttach={pathEditing}
+              placing={placingEntrance}
+              attaching={attachingEntrance}
+              onPlace={(active) => { setAttachingEntrance(false); setPlacingEntrance(active) }}
+              onAttach={(active) => { setPlacingEntrance(false); setAttachingEntrance(active) }}
+              onDetach={() => void runEntrance(() => deleteEntranceAttachment(detail.id))}
+              onRemove={() => void runEntrance(() => deleteEntrance(detail.id))}
             />
           )}
         </section>

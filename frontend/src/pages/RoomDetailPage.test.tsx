@@ -9,6 +9,7 @@ import * as roomStatusApi from '../API/roomStatus'
 import * as roomDevicesApi from '../API/roomDevices'
 import * as favoriteRoomsApi from '../API/favoriteRooms'
 import * as equipmentTypesApi from '../API/equipmentTypes'
+import * as directionsApi from '../API/directions'
 import type { Room } from '../types/room'
 
 const mode = vi.hoisted(() => ({ adminMode: false, permissions: ['READ', 'RESERVE', 'OWN_ACTIVE_DEVICE_CONTROL'] as string[] }))
@@ -23,6 +24,7 @@ vi.mock('../API/roomStatus')
 vi.mock('../API/roomDevices')
 vi.mock('../API/favoriteRooms')
 vi.mock('../API/equipmentTypes')
+vi.mock('../API/directions')
 
 vi.mock('../auth/useAuth', () => ({
   useAuth: () => ({
@@ -37,6 +39,7 @@ const roomStatus = vi.mocked(roomStatusApi)
 const roomDevices = vi.mocked(roomDevicesApi)
 const favoriteRooms = vi.mocked(favoriteRoomsApi)
 const equipmentTypes = vi.mocked(equipmentTypesApi)
+const directions = vi.mocked(directionsApi)
 const SEATING_ID = '00000000-0000-4000-8000-000000000001'
 
 function sampleRoom(): Room {
@@ -72,12 +75,39 @@ beforeEach(() => {
   favoriteRooms.listFavoriteRooms.mockResolvedValue([])
   reservations.listRoomReservations.mockResolvedValue([])
   equipmentTypes.listEquipmentTypes.mockResolvedValue([])
+  directions.getRoomDirections.mockResolvedValue({
+    roomId: 'room-1', accessibleOnly: false, available: false, reason: 'NO_ENTRANCE', steps: [],
+  })
   roomStatus.getRoomStatus.mockResolvedValue({
     roomId: 'room-1', status: 'AVAILABLE', devices: { lighting: false, ventilation: false, door: 'LOCKED' }, lastPresenceAt: null,
   })
 })
 
 describe('RoomDetailPage', () => {
+  it('shows the directions from the entrance in the box at the top (feature 028)', async () => {
+    rooms.getRoom.mockResolvedValue(sampleRoom())
+    directions.getRoomDirections.mockResolvedValue({
+      roomId: 'room-1', accessibleOnly: false, available: true, distanceMeters: 14, walkingSeconds: 12,
+      steps: [
+        { type: 'WALK', floorName: 'EG', direction: 'STRAIGHT', meters: 14 },
+        { type: 'ARRIVE', floorName: 'EG', roomName: 'Room 101', doorSide: 'LEFT' },
+      ],
+    })
+
+    renderComponent()
+
+    expect(await screen.findByRole('heading', { name: 'Wegbeschreibung' })).toBeInTheDocument()
+    expect(await screen.findByText('Gehen Sie 14 m geradeaus.')).toBeInTheDocument()
+    expect(screen.getByText('Der Raum Room 101 liegt links.')).toBeInTheDocument()
+    expect(directions.getRoomDirections).toHaveBeenCalledWith('room-1', false)
+    // building and floor share one line above the directions; the status is not shown here any more
+    const box = screen.getByRole('region', { name: 'Lage und Weg' })
+    expect(within(box).getByText('Main Building')).toBeInTheDocument()
+    expect(within(box).getByText('1st Floor')).toBeInTheDocument()
+    expect(within(box).queryByText('Status')).not.toBeInTheDocument()
+    expect(within(box).getByRole('heading', { name: 'Wegbeschreibung' })).toBeInTheDocument()
+  })
+
   it('shows the favorite star next to the room name and toggles it (feature 017)', async () => {
     rooms.getRoom.mockResolvedValue(sampleRoom())
     favoriteRooms.listFavoriteRooms.mockResolvedValue([
