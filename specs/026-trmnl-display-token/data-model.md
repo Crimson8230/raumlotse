@@ -27,7 +27,7 @@ Rules: created automatically on first pairing or on request (secret shown once f
 `check_in_code varchar(8)` unique, nullable; filled on demand; used by the short link `/c/{code}`.
 
 ## Door-sign feed (not stored)
-Read model built per request: `house`, `floor`, `room` (id, name), `current` {title, start, end} | null, `next` {title, start} | null, `day` [{start,end,state}] 08:00–20:00, `neighbors` {left,right} each {name, status, eventTitle} | null, `checkInUrl`, `nextChangeAt` (next start/end, used for the adaptive refresh). No clock/date field. No `createdBy`, `reservedFor`, `note`, attendees or device data.
+Read model built per request: `house`, `floor`, `room` (id, name), `current` {title, start, end} | null, `next` {title, start} | null, `day` [{start,end,state}] 08:00–20:00, `neighbors` {left,right} each {name, status, eventTitle} | null, `checkInUrl`, `nextChangeAt` (informational). No clock/date field. No `createdBy`, `reservedFor`, `note`, attendees or device data.
 
 ## State
 Device: UNREGISTERED → REGISTERED/UNPAIRED (setup screen) → PAIRED (shows room) → UNPAIRED (admin unpairs); token revoked → stays paired but receives a "not authorized" screen.

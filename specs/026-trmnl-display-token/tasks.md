@@ -13,7 +13,7 @@ description: "Tasks for feature 026 – TRMNL display token and redesigned door 
 ## Phase 1: Setup
 
 - [ ] T001 Add `com.google.zxing:core` to `backend/pom.xml`; add OFL font files (Atkinson Hyperlegible, Literata, IBM Plex Mono, regular+bold subsets) under `backend/src/main/resources/fonts/` with a `LICENSES.md` note
-- [ ] T002 [P] Add properties to `backend/src/main/resources/application.properties`: `app.public-base-url`, `display.refresh-min-seconds=120`, `display.refresh-max-seconds=1800`, `display.rate-limit-per-minute=30`; document in README
+- [ ] T002 [P] Add properties to `backend/src/main/resources/application.properties`: `app.public-base-url`, `display.refresh-seconds=900`, `server.forward-headers-strategy=framework` (HTTPS proxy: real client IP for rate limiting), `display.rate-limit-per-minute=30`; document in README
 - [ ] T003 [P] Check `frontend/package.json` for a QR library; if none, add `qrcode-generator` (MIT) to `frontend`
 
 ## Phase 2: Foundational (blocks all stories)
@@ -67,8 +67,8 @@ description: "Tasks for feature 026 – TRMNL display token and redesigned door 
 
 - [ ] T029 [P] [US1] Write failing `BT/service/DisplayDeviceServiceTest.java`: register by `ID` header (normalized), friendly ID unique 6 chars, access token issued once and stored hashed, pair by room creates token when missing, unpair, telemetry bounded (battery, rssi, firmware, 500-char log cap)
 - [ ] T030 [US1] Implement `B/service/DisplayDeviceService.java` and DTOs (`SetupResponse`, `DisplayResponse`, `DisplayDeviceResponse`)
-- [ ] T031 [P] [US1] Write failing `BT/TrmnlProtocolIntegrationTest.java`: `/api/setup` fields; `/api/display` unpaired → setup-screen image + `status` 0 (number) + `refresh_rate` number + `filename` ≤ 31; paired → room image; wrong/unknown Access-Token → 401 same body; token revoked → "nicht autorisiert" image; device of room A cannot fetch room B's image URL; same content → same filename, changed content → new filename; `refresh_rate` = seconds to `nextChangeAt` + 30 clamped to min/max; `Content-Type: image/png`; `/api/log` 204 and bounded; 429
-- [ ] T032 [US1] Implement `B/controller/TrmnlController.java` and `B/service/DoorSignImageService.java` (render on data-hash change, in-memory cache per room, setup-screen and "nicht autorisiert" images from the renderer, filename = 16 hex of data hash + `.png`, adaptive refresh)
+- [ ] T031 [P] [US1] Write failing `BT/TrmnlProtocolIntegrationTest.java`: `/api/setup` fields; `/api/display` unpaired → setup-screen image + `status` 0 (number) + `refresh_rate` number + `filename` ≤ 31; paired → room image; wrong/unknown Access-Token → 401 same body; token revoked → "nicht autorisiert" image; device of room A cannot fetch room B's image URL; same content → same filename, changed content → new filename; `refresh_rate` = 900 (configurable); `Content-Type: image/png`; `/api/log` 204 and bounded; 429
+- [ ] T032 [US1] Implement `B/controller/TrmnlController.java` and `B/service/DoorSignImageService.java` (render on data-hash change, in-memory cache per room, setup-screen and "nicht autorisiert" images from the renderer, filename = 16 hex of data hash + `.png`, fixed refresh)
 - [ ] T033 [P] [US1] Write failing `BT/DisplayDeviceAdminIntegrationTest.java`: list devices (friendly ID, last contact, battery, state), `PUT /api/admin/display-devices/{friendlyId}/room` pairs (token auto-created), `DELETE` unpairs, unknown → 404, non-admin 403, rotation keeps pairing, revoke cuts access
 - [ ] T034 [US1] Implement device endpoints in `B/controller/DisplayAdminController.java`
 - [ ] T035 [P] [US1] Write failing `F/pages/admin/DisplayDevicesPage.test.tsx` (list with last contact/battery/room, form "Kennung + Raum" pairs, unpair with confirmation, errors by label, axe clean) and implement `F/pages/admin/DisplayDevicesPage.tsx` with route and admin navigation entry
@@ -77,7 +77,8 @@ description: "Tasks for feature 026 – TRMNL display token and redesigned door 
 ## Phase 6: User Story 4 – German setup guide (P2)
 
 - [ ] T037 [US4] Write `docs/TRMNL-EINRICHTUNG.md` (German) for the demo with the example room: prerequisites (public base URL, HTTPS recommended, plain HTTP caveat, `/api` and `/c` reachable), unboxing/charging, registering the device at usetrmnl.com is **not** needed for BYOS (state clearly, verify on the device), setup mode, WiFi captive portal with server URL, finding the friendly ID, pairing in the admin page (room "Raum 2.14" or the actual example room), verification (`curl` checks from quickstart), what the sign shows, troubleshooting (setup screen stays, not authorized, stale image, no WiFi, QR not scanning, battery), removal/rotation
-- [ ] T038 [US4] Link the guide from `README.md`; add the feature paragraph (token, devices, no clock, adaptive refresh)
+- [ ] T037a [US4] Add a section "Anpassungen am Compose-File" to `docs/TRMNL-EINRICHTUNG.md` with the complete list for the AWS stack: backend environment (`APP_PUBLIC_BASE_URL=https://<host>`, `DISPLAY_REFRESH_SECONDS=900`, `SERVER_FORWARD_HEADERS_STRATEGY=framework`), rebuilt backend image (new Flyway V22, fonts, ZXing), and the proxy requirements (HTTPS already provided; `/api/**` and `/c/**` forwarded to the backend; `X-Forwarded-For`/`-Proto` passed; no auth in front of `/api/setup`, `/api/display`, `/api/log`, `/api/display/image/*`, `/api/door-sign`, `/c/*`; request body limit for `/api/log` not below 8 KB); verify with `curl` checks. Compare with the actual compose file of the AWS stack if the user provides it
+- [ ] T038 [US4] Link the guide from `README.md`; add the feature paragraph (token, devices, no clock, 15-minute refresh)
 
 ## Phase 7: Polish
 

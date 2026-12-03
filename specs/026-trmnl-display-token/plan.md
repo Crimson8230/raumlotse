@@ -6,7 +6,7 @@
 
 ## Summary
 
-A per-room display token (hash only, created automatically on pairing, rotate/revoke) opens a read-only door-sign feed of exactly one room. The door sign (`RoomDisplay`) is redesigned for 800×480 with high contrast, hatching instead of color, no clock/date (so the image changes only with content), neighbor strips and a right-aligned QR code with a short check-in link. For the demo, the backend acts as a TRMNL BYOS server (`/api/setup`, `/api/display`, `/api/log`, image endpoint). The backend draws the sign with Java2D into a ≤ 90,000-byte 4-gray PNG (no new container, no change to the AWS compose file); devices register themselves, show a setup screen with a friendly ID, and an administrator pairs the ID with a room (token created automatically). The refresh interval adapts to the next event start/end. Deliverable at the end: German setup guide in `docs/`.
+A per-room display token (hash only, created automatically on pairing, rotate/revoke) opens a read-only door-sign feed of exactly one room. The door sign (`RoomDisplay`) is redesigned for 800×480 with high contrast, hatching instead of color, no clock/date (so the image changes only with content), neighbor strips and a right-aligned QR code with a short check-in link. For the demo, the backend acts as a TRMNL BYOS server (`/api/setup`, `/api/display`, `/api/log`, image endpoint). The backend draws the sign with Java2D into a ≤ 90,000-byte 4-gray PNG (no new container, no change to the AWS compose file); devices register themselves, show a setup screen with a friendly ID, and an administrator pairs the ID with a room (token created automatically). The refresh interval is fixed at 15 minutes. Deliverable at the end: German setup guide in `docs/`.
 
 ## Technical Context
 
@@ -89,7 +89,7 @@ docs/TRMNL-EINRICHTUNG.md                             # German setup guide (fina
 
 ## Delivery order (maps to tasks)
 
-1. Token lifecycle + admin API (US1 foundation) → 2. feed → 3. redesigned sign + QR + title fitting → 4. BYOS protocol + pairing by room → 5. Java2D renderer + adaptive refresh → 6. German guide and device walk-through.
+1. Token lifecycle + admin API (US1 foundation) → 2. feed → 3. redesigned sign + QR + title fitting → 4. BYOS protocol + pairing by room → 5. Java2D renderer + fixed 15-minute refresh → 6. German guide and device walk-through.
 
 ## Complexity Tracking
 

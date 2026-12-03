@@ -18,7 +18,7 @@
 - Q: Does the check-in QR code stay on the door sign? → A: Yes, right-aligned next to the room name.
 - Q: How does the device learn which room it shows? → A: The TRMNL setup portal only takes a server address, so a token cannot be typed into the device. The device registers itself with its device ID and shows a setup screen with a short friendly ID; an administrator pairs that friendly ID with a room's active display token.
 - Q: Pair a device with the token or with the room? → A: With the **room**. The administrator enters the device's friendly ID and picks the room; the system creates the room's display token automatically if none is active. Administrators never handle a token for a TRMNL.
-- Q: Show clock and date? → A: No. A clock, a "now" marker or a "Stand" time would change the picture at every refresh and cost power. The sign shows no current time; it is recalculated at each refresh, and the refresh is timed to the next change of the room's state.
+- Q: Show clock and date? → A: No. A clock, a "now" marker or a "Stand" time would change the picture at every refresh and cost power. The sign shows no current time; it is recalculated at each refresh, which happens at a fixed interval of 15 minutes.
 - Q: What comes first? → A: Feature 022 (public event title) is implemented and merged before this feature; this feature uses its event title. Feature 022 has no event *type* (the design board's "ÜBUNG" label); the type is not part of this feature, the "JETZT" block shows the title only (a type field can be added later).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -146,11 +146,11 @@ As the person running the demo, I want a German step-by-step guide using our exa
 **TRMNL integration**
 
 - **FR-020**: The system MUST act as a self-hosted server for the TRMNL OG, answering the device's three protocol calls (setup, display and log) as defined by the TRMNL firmware, with the response fields and types the firmware expects.
-- **FR-021**: The display response MUST point to an image of the current door sign of the device's room and MUST carry a file name that changes only when the image content changes and is at most 31 characters long, and the refresh interval as a number of seconds. The interval is timed to the next change of the room's displayed state (next start or end of an event), within configurable bounds (default 2 to 30 minutes).
+- **FR-021**: The display response MUST point to an image of the current door sign of the device's room and MUST carry a file name that changes only when the image content changes and is at most 31 characters long, and the refresh interval as a number of seconds. The interval is fixed (default 15 minutes, configurable).
 - **FR-022**: The image MUST be exactly 800×480, in 2 or 4 gray levels, no larger than 90,000 bytes, and MUST show the same content and the same structure as the on-screen door sign (same data, same order, same truncation rules); fonts, proportions and the QR code follow the design board.
 - **FR-023**: The device's access credential MUST be bound to exactly one room through that room's display token; a device MUST NOT be able to obtain another room's image. When the token is revoked the device stops receiving the room's data; rotating the token does not unpair devices, because they are bound to the room.
 - **FR-023a**: A device that contacts the server for the first time MUST be registered with a short friendly ID and receive its own access credential; until it is paired it MUST show a setup screen that states the friendly ID and says that an administrator has to pair it. Administrators MUST be able to list registered devices (friendly ID, last contact, battery, state), pair a device with a room by its friendly ID (creating the room's token if none is active), and unpair it.
-- **FR-024**: The refresh interval MUST be configurable; the bounds apply to the adaptive interval of FR-021.
+- **FR-024**: The refresh interval MUST be configurable; the default is 15 minutes.
 - **FR-025**: When the token is invalid or revoked, the device MUST receive an image or message that clearly says so, never a stale door sign.
 - **FR-026**: The system MUST provide a health indication and structured log lines for display requests (device identifier, room, outcome) without logging tokens or personal data.
 
@@ -177,7 +177,7 @@ As the person running the demo, I want a German step-by-step guide using our exa
 ### Measurable Outcomes
 
 - **SC-001**: A person with the guide and a new TRMNL OG brings the display of the example room into service in 30 minutes or less.
-- **SC-002**: After a reservation of the displayed room changes, the display shows the change at its next refresh; after a change, the next refresh is at most the upper bound of the interval away (default 30 minutes), and a state change by time (event start/end) appears within 1 minute after it.
+- **SC-002**: After a reservation of the displayed room changes, the display shows the change at its next refresh; a change, and a state change by time (event start/end), appear within one refresh interval (default 15 minutes) plus 1 minute.
 - **SC-003**: In 100% of tests, a token for room A yields no data of any other room and a revoked or rotated token yields no data at all within 5 seconds of the change.
 - **SC-004**: 100% of delivered images are 800×480 and at most 90,000 bytes for rooms with up to 12 events per day and the longest allowed titles.
 - **SC-005**: The check-in QR code on the rendered 2- and 4-gray image is read successfully by common phone cameras from 1 m distance in at least 9 of 10 attempts, and still fits beside the room name for the longest allowed room name.

@@ -32,8 +32,8 @@
 - **Alternatives**: Shorter room UUID encoding (rejected: not stable under redirect rules).
 
 ## D7 – Time zone, refresh and image name
-- **Decision**: Everything on the sign uses `Europe/Berlin` (as statistics and mail). The sign shows no clock or date (decision 2026-12-03). The image `filename` is the first 16 hex chars of the SHA-256 of the *sign data* + `.png` (≤ 31 chars), so it changes only when content changes (SC-008). `refresh_rate` is adaptive: seconds until the next start/end of an event of the room + 30 s, clamped to `display.refresh-min-seconds` (default 120) and `display.refresh-max-seconds` (default 1800).
-- **Rationale**: OG battery life; an identical name tells the firmware not to re-download; state changes by time are picked up right after they happen.
+- **Decision**: Everything on the sign uses `Europe/Berlin` (as statistics and mail). The sign shows no clock or date (decision 2026-12-03). The image `filename` is the first 16 hex chars of the SHA-256 of the *sign data* + `.png` (≤ 31 chars), so it changes only when content changes (SC-008). `refresh_rate` is fixed: `display.refresh-seconds` (default 900 = 15 min), decision 2026-12-03 for simplicity and battery.
+- **Rationale**: OG battery life; an identical name tells the firmware not to re-download; a state change by time shows up at the next 15-minute refresh at the latest.
 
 ## D8 – Neighbor strips
 - **Decision**: Reuse `RoutingService.neighbors` (feature 024) and `RoomStatusService.statusOf` for status; add the current/next public event title of each neighbor via the same reservation query as the room itself.
