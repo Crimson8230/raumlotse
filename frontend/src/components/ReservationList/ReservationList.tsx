@@ -17,6 +17,7 @@ import './ReservationList.css'
 import { reservationStatusLabels } from '../../utils/labels'
 import { reservationMetadataSchema } from './reservationMetadataSchema'
 import { ErrorMessage, Field } from '../../components/ui'
+import { EVENT_TITLE_HINT } from '../../utils/eventTitle'
 
 export interface ReservationListProps {
   room: Room
@@ -53,6 +54,7 @@ export function ReservationList({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editAttendees, setEditAttendees] = useState<string>('1')
   const [editNote, setEditNote] = useState<string>('')
+  const [editEventTitle, setEditEventTitle] = useState('')
   const [editReservedFor, setEditReservedFor] = useState<string>('')
   const [actionInProgress, setActionInProgress] = useState<string | null>(null)
 
@@ -96,6 +98,7 @@ export function ReservationList({
     setEditAttendees(res.expectedAttendees == null ? '' : String(res.expectedAttendees))
     setEditNote(res.note ?? '')
     setEditReservedFor(res.reservedFor ?? '')
+    setEditEventTitle(res.eventTitle ?? '')
     setError(null)
   }
 
@@ -109,6 +112,7 @@ export function ReservationList({
     const parsed = reservationMetadataSchema(maxCapacity).safeParse({
       expectedAttendees: editAttendees,
       reservedFor: editReservedFor,
+      eventTitle: editEventTitle,
       note: editNote,
     })
     if (!parsed.success) {
@@ -123,6 +127,7 @@ export function ReservationList({
         expectedAttendees: parsed.data.expectedAttendees,
         note: parsed.data.note.trim() || undefined,
         reservedFor: parsed.data.reservedFor,
+        eventTitle: parsed.data.eventTitle,
       })
       setEditingId(null)
       await reload()
@@ -181,6 +186,8 @@ export function ReservationList({
                   </span>
                 </div>
 
+                {visible.eventTitle && <p className="reservation-event-title">{visible.eventTitle}</p>}
+
                 {!hasDetails && <p className="reservation-occupied">Belegt</p>}
 
                 {!res.ownedByMe && permissions.includes('OTHER_RESERVATION_MANAGE') && !foreignDetails[res.id] &&
@@ -238,6 +245,18 @@ export function ReservationList({
                           required
                           value={editAttendees}
                           onChange={(e) => setEditAttendees(e.target.value)}
+                        />
+                      )}
+                    </Field>
+                    <Field label="Veranstaltung" required hint={EVENT_TITLE_HINT}>
+                      {(control) => (
+                        <input
+                          {...control}
+                          type="text"
+                          required
+                          autoComplete="off"
+                          value={editEventTitle}
+                          onChange={(e) => setEditEventTitle(e.target.value)}
                         />
                       )}
                     </Field>

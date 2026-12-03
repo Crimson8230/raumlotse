@@ -37,6 +37,7 @@ export function RoomDayOccupancy({ reservations, now }: RoomDayOccupancyProps) {
           <span className="room-day__line">
             <TimeText>{`${formatTime(new Date(r.startTime))}–${formatTime(new Date(r.endTime))}`}</TimeText>
             {r.ownedByMe ? <Chip state="meine" /> : <Chip state="belegt" />}
+            {r.eventTitle && <span className="room-day__title">{r.eventTitle}</span>}
           </span>
         )}
       />

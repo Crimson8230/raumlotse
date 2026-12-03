@@ -18,6 +18,8 @@ import * as favoriteRoomsApi from './API/favoriteRooms'
 import * as userRolesApi from './API/userRoles'
 import * as occupancyApi from './API/adminOccupancy'
 import type { Room } from './types/room'
+import { ReservationForm } from './components/ReservationForm/ReservationForm'
+import { ReservationList } from './components/ReservationList/ReservationList'
 import AppearanceOnboardingPage from './pages/AppearanceOnboardingPage'
 import PersonalSettingsPage from './pages/PersonalSettingsPage'
 import { AppearanceContext } from './auth/appearanceContext'
@@ -158,5 +160,25 @@ describe('accessibility structure (feature 020)', () => {
     const { container } = render(<MemoryRouter><AdminOccupancyPage /></MemoryRouter>)
     await waitFor(() => expect(screen.getByRole('list', { name: 'Laufende Buchungen' })).toBeInTheDocument())
     await expectNoViolations(container)
+  })
+
+  it('booking form and edit form: the event title field is labelled and its public hint is its description (feature 022)', async () => {
+    const form = render(<MemoryRouter><ReservationForm room={room} onSaved={vi.fn()} /></MemoryRouter>)
+    const field = await screen.findByLabelText('Veranstaltung')
+    expect(field).toHaveAccessibleDescription('öffentlich, keine Personennamen')
+    await expectNoViolations(form.container)
+    form.unmount()
+
+    vi.mocked(reservationsApi.listRoomReservations).mockResolvedValue([{
+      id: 'res-1', roomId: 'room-1', roomName: 'Raum 2.14', startTime: '2026-10-01T09:00:00Z',
+      endTime: '2026-10-01T11:00:00Z', status: 'RESERVED', seatingArrangement: { id: 's1', name: 'Theater', maxCapacity: 40 },
+      expectedAttendees: 20, additionalEquipment: [], note: null, createdBy: 'Nutzer', reservedFor: 'Nutzer',
+      eventTitle: 'Statistik I, Übung', createdAt: '2026-09-19T10:00:00Z', ownedByMe: true,
+    }])
+    const list = render(<MemoryRouter><ReservationList room={room} /></MemoryRouter>)
+    ;(await screen.findByRole('button', { name: /bearbeiten/i })).click()
+    const editField = await screen.findByLabelText('Veranstaltung')
+    expect(editField).toHaveAccessibleDescription('öffentlich, keine Personennamen')
+    await expectNoViolations(list.container)
   })
 })

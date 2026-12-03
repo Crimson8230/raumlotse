@@ -68,6 +68,7 @@ export function RoomDisplay({
       {state === 'reservation' && reservation && (
         <section className="room-display-reservation" aria-labelledby="room-display-reservation-title">
           <h2 id="room-display-reservation-title">Aktuelle Reservierung</h2>
+          {reservation.eventTitle && <p className="room-display-event-title">{reservation.eventTitle}</p>}
           {reservation.createdBy && <p className="room-display-booked-by">Gebucht von: {reservation.createdBy}</p>}
           {reservation.reservedFor && <p className="room-display-reserved-for">Reserviert für: {reservation.reservedFor}</p>}
           <dl className="room-display-details">
@@ -92,6 +93,9 @@ export function RoomDisplay({
         <section className="room-display-next-reservation" aria-labelledby="room-display-next-title">
           <p id="room-display-next-title" className="room-display-next-reservation-line" data-testid="room-display-next-reservation-line">
             <span>Nächste Reservierung</span>
+            {nextReservation.eventTitle && (
+              <span className="room-display-event-title">{nextReservation.eventTitle}</span>
+            )}
             {nextReservation.reservedFor !== null && (
               <span>Reserviert für: {nextReservation.reservedFor?.trim() || 'Nicht angegeben'}</span>
             )}

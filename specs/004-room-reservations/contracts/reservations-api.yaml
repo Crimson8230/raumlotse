@@ -1,3 +1,5 @@
+# Feature 022 adds the mandatory public `eventTitle` to create/update/response and the redacted view;
+# see specs/022-public-event-title/contracts/reservations-api-delta.yaml.
 openapi: 3.0.3
 info:
   title: Raumlotse Room Reservations API

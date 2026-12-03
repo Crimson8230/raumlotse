@@ -336,6 +336,7 @@ describe('RoomDetailPage', () => {
     await user.clear(endInput)
     await user.type(endInput, '2026-10-05T12:30')
     await user.type(screen.getByLabelText(/teilnehmende/i), '10')
+    await user.type(screen.getByLabelText(/^veranstaltung/i), 'Statistik I, Übung')
     await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
 
     expect(reservations.createReservation).toHaveBeenCalledWith(

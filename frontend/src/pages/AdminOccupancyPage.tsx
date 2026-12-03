@@ -43,6 +43,7 @@ function bookingLine(booking: BookingEntry) {
     <>
       <RoomName>{booking.roomName}</RoomName> · <TimeText>{timeRange(booking)}</TimeText> ·{' '}
       <TimeText>{persons(booking.expectedAttendees)}</TimeText> · {checkInText(booking, 'reserviert')}
+      {booking.eventTitle && <> · {booking.eventTitle}</>}
     </>
   )
 }
@@ -53,6 +54,7 @@ function runningLine(booking: BookingEntry) {
       {booking.buildingName} · {booking.floorName} · <RoomName>{booking.roomName}</RoomName> ·{' '}
       <TimeText>{timeRange(booking)}</TimeText> · <TimeText>{persons(booking.expectedAttendees)}</TimeText> ·{' '}
       {checkInText(booking, 'noch nicht eingecheckt')}
+      {booking.eventTitle && <> · {booking.eventTitle}</>}
     </>
   )
 }

@@ -43,4 +43,29 @@ describe('RoomDayOccupancy', () => {
     expect(screen.getByText('Heute keine Belegungen.')).toBeInTheDocument()
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
   })
+
+  it('shows the public event title beside the time, for foreign and own windows (feature 022)', () => {
+    render(<RoomDayOccupancy now={now} reservations={[
+      reservation({ eventTitle: 'Statistik I, Übung' }),
+      reservation({ id: 'b', ownedByMe: true, startTime: at(13), endTime: at(14), eventTitle: 'Sprechstunde' }),
+    ]} />)
+
+    const items = screen.getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Statistik I, Übung')
+    expect(items[1]).toHaveTextContent('Sprechstunde')
+  })
+
+  it('shows no title label or placeholder for windows without a title', () => {
+    render(<RoomDayOccupancy now={now} reservations={[reservation(), reservation({ id: 'b', eventTitle: null, startTime: at(13), endTime: at(14) })]} />)
+
+    for (const item of screen.getAllByRole('listitem')) {
+      expect(item.querySelector('.room-day__title')).toBeNull()
+    }
+  })
+
+  it('shows a title as plain text', () => {
+    render(<RoomDayOccupancy now={now} reservations={[reservation({ eventTitle: '<b>fett</b>' })]} />)
+
+    expect(screen.getByText('<b>fett</b>')).toBeInTheDocument()
+  })
 })

@@ -333,6 +333,18 @@ describe('AdminOccupancyPage – running bookings', () => {
     expect(items[1]).toHaveTextContent('MCI IV · EG · R3 · 10:00–12:00 · 6 Personen · noch nicht eingecheckt')
   })
 
+  it('adds the public event title at the end of a running booking line and leaves lines without title unchanged (feature 022)', async () => {
+    vi.mocked(getOccupancySnapshot).mockResolvedValue(snapshot({ runningBookings: [
+      booking({ eventTitle: 'Statistik I, Übung' }),
+      booking({ reservationId: 'res-4', roomName: 'R4', eventTitle: null }),
+    ] }))
+    render(<AdminOccupancyPage />)
+    const list = await screen.findByRole('list', { name: 'Laufende Buchungen' })
+    const items = within(list).getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('MCI III · 1. OG · R2 · 10:00–12:00 · 12 Personen · noch nicht eingecheckt · Statistik I, Übung')
+    expect(items[1]).toHaveTextContent(/R4 · 10:00–12:00 · 12 Personen · noch nicht eingecheckt$/)
+  })
+
   it('sets room names in serif and times in mono inside the line without changing its text (feature 020)', async () => {
     vi.mocked(getOccupancySnapshot).mockResolvedValue(snapshot({ runningBookings: [booking({ checkInStatus: 'CHECKED_IN', checkedInAt: '2026-10-13T07:55:00Z' })] }))
     render(<AdminOccupancyPage />)

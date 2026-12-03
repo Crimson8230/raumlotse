@@ -8,6 +8,7 @@ import type { Room } from '../../types/room'
 import type { EquipmentTypeSummary, Reservation } from '../../types/reservation'
 import { ErrorMessage, Field } from '../ui'
 import { reservationFormSchema } from './reservationFormSchema'
+import { EVENT_TITLE_HINT, eventTitleSchema } from '../../utils/eventTitle'
 import './ReservationForm.css'
 
 export interface ReservationFormProps {
@@ -28,6 +29,7 @@ export function ReservationForm({ room, onSaved, onCancel, initialStartTime, ini
   )
   const [expectedAttendees, setExpectedAttendees] = useState<number | ''>('')
   const [reservedFor, setReservedFor] = useState(() => auth.user?.displayName ?? '')
+  const [eventTitle, setEventTitle] = useState('')
   const [note, setNote] = useState('')
   const [availableEquipment, setAvailableEquipment] = useState<EquipmentTypeSummary[]>([])
   const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<string[]>([])
@@ -129,6 +131,12 @@ export function ReservationForm({ room, onSaved, onCancel, initialStartTime, ini
       return
     }
 
+    const titleCheck = eventTitleSchema.safeParse(eventTitle)
+    if (!titleCheck.success) {
+      setFieldErrors({ eventTitle: titleCheck.error.issues[0]?.message ?? 'Veranstaltung ist ein Pflichtfeld.' })
+      return
+    }
+
     let startIso: string
     let endIso: string
     try {
@@ -149,6 +157,7 @@ export function ReservationForm({ room, onSaved, onCancel, initialStartTime, ini
       seatingArrangementId,
       expectedAttendees: attendeesNum,
       reservedFor: reservedFor.trim(),
+      eventTitle: titleCheck.data,
       note: note.trim() || undefined,
       additionalEquipmentTypeIds:
         selectedEquipmentIds.length > 0 ? selectedEquipmentIds : undefined,
@@ -193,6 +202,19 @@ export function ReservationForm({ room, onSaved, onCancel, initialStartTime, ini
       <Field label="Gebucht von">
         {(control) => (
           <input {...control} type="text" value={auth?.user?.displayName ?? 'Angemeldetes Konto'} readOnly />
+        )}
+      </Field>
+
+      <Field label="Veranstaltung" required hint={EVENT_TITLE_HINT} error={fieldErrors.eventTitle}>
+        {(control) => (
+          <input
+            {...control}
+            type="text"
+            required
+            autoComplete="off"
+            value={eventTitle}
+            onChange={(e) => setEventTitle(e.target.value)}
+          />
         )}
       </Field>
 

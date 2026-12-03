@@ -14,6 +14,7 @@ export const defaultFieldLabels: Record<string, string> = {
   minPersons: 'Mindestpersonenzahl',
   maxPersons: 'Höchstpersonenzahl',
   reservedFor: 'Reserviert für',
+  eventTitle: 'Veranstaltung',
   note: 'Notiz',
   seatingArrangementId: 'Sitzordnung',
   equipmentTypeId: 'Ausstattung',
