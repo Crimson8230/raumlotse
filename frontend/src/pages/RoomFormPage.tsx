@@ -5,6 +5,7 @@ import { getRoom } from '../API/rooms'
 import type { Room } from '../types/room'
 import { entityStatusLabel } from '../utils/labels'
 import { ErrorMessage } from '../components/ui'
+import { RoomDisplayTokenPanel } from '../components/RoomDisplayTokenPanel/RoomDisplayTokenPanel'
 
 export default function RoomFormPage() {
   const { roomId } = useParams<{ roomId: string }>()
@@ -67,6 +68,7 @@ export default function RoomFormPage() {
         </dl>
       )}
       <RoomForm room={room} onSaved={(saved) => navigate(`/rooms/${saved.id}`)} />
+      {room && <RoomDisplayTokenPanel roomId={room.id} roomName={room.name} />}
     </main>
   )
 }

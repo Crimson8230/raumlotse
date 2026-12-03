@@ -9,6 +9,7 @@ import RoomListPage from './pages/RoomListPage'
 import RoomFormPage from './pages/RoomFormPage'
 import RoomDetailPage from './pages/RoomDetailPage'
 import RoomDisplayPage from './pages/RoomDisplayPage'
+import DoorSignPage from './pages/DoorSignPage'
 import { RequireAdminMode } from './auth/RequireAdminMode'
 import UserRoleListPage from './pages/UserRoleListPage'
 import UserRolePage from './pages/UserRolePage'
@@ -24,6 +25,7 @@ import HelpPage from './pages/HelpPage'
 import { Navigation } from './components/Navigation/Navigation'
 import { useAuth } from './auth/useAuth'
 import AdminSettingsPage from './pages/AdminSettingsPage'
+import DisplayDevicesPage from './pages/DisplayDevicesPage'
 import PersonalSettingsPage from './pages/PersonalSettingsPage'
 
 function RoomEditRedirect() {
@@ -47,6 +49,8 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/hilfe" element={<HelpRoute />} />
+        {/* Feature 026: kiosk browsers show a door sign by display token (URL fragment), without a session. */}
+        <Route path="/display/sign" element={<DoorSignPage />} />
 
         <Route element={<RequireAuth />}>
           <Route path="/" element={<HomePage />} />
@@ -85,6 +89,7 @@ function App() {
               <Route path="roles" element={<RolePermissionPage />} />
             </Route>
             <Route path="settings" element={<AdminSettingsPage />} />
+            <Route path="displays" element={<DisplayDevicesPage />} />
           </Route>
 
           {/* Addresses before feature 013 */}

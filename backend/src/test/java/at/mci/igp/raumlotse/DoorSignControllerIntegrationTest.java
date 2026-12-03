@@ -138,7 +138,7 @@ class DoorSignControllerIntegrationTest extends MapIntegrationSupport {
         mvc.perform(get("/c/AbCdEfGh").with(r -> {
             r.setRemoteAddr(client);
             return r;
-        })).andExpect(status().isFound()).andExpect(header().string("Location", "/rooms/" + roomEg + "/check-in"));
+        })).andExpect(status().isFound()).andExpect(header().string("Location", "/rooms/" + roomEg + "/check-in?method=qr"));
         mvc.perform(get("/c/ZZZZZZZZ").with(r -> {
             r.setRemoteAddr(client);
             return r;

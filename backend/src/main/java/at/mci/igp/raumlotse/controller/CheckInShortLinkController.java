@@ -29,7 +29,7 @@ public class CheckInShortLinkController {
         }
         return codes.roomOf(code)
                 .<ResponseEntity<?>>map(id -> ResponseEntity.status(HttpStatus.FOUND)
-                        .header(HttpHeaders.LOCATION, "/rooms/" + id + "/check-in").build())
+                        .header(HttpHeaders.LOCATION, "/rooms/" + id + "/check-in?method=qr").build())
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
 }

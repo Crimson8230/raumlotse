@@ -9,6 +9,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -33,6 +35,7 @@ public class TrmnlController {
     public record DisplayResponse(int status, @JsonProperty("image_url") String imageUrl, String filename,
             @JsonProperty("refresh_rate") int refreshRate) {}
 
+    private static final Logger log = LoggerFactory.getLogger(TrmnlController.class);
     private static final int MAX_LOG_BYTES = 8192;
 
     private final DisplayDeviceService devices;
@@ -65,6 +68,7 @@ public class TrmnlController {
         }
         try {
             var registered = devices.register(id);
+            log.info("Display {} registered or re-registered", registered.device().getFriendlyId());
             String file = images.setupImage(registered.device().getFriendlyId()).filename();
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new SetupResponse(200, registered.accessToken(),
                     registered.device().getFriendlyId(), imageUrl(file), "Raumlotse: Bitte dieses Display im Admin-Bereich einem Raum zuordnen."));
