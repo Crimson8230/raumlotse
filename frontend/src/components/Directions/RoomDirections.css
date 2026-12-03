@@ -44,8 +44,10 @@
   font-weight: 700;
 }
 
+/* Total distance and time sit in the heading row, smaller than the heading. */
 .room-directions__total {
-  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--color-muted);
 }
 
 .room-directions__steps {

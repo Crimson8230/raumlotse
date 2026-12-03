@@ -38,8 +38,10 @@ describe('RoomDirections', () => {
       'Biegen Sie links ab und gehen Sie 6,5 m.',
       'Der Raum B.201 liegt rechts.',
     ])
-    expect(screen.getByText(/16 m/)).toBeInTheDocument()
-    expect(screen.getByText(/3 Minuten/)).toBeInTheDocument()
+    // total in the heading row, short form, without the old "Gesamtstrecke:" label
+    const head = screen.getByRole('heading', { name: 'Wegbeschreibung' }).parentElement as HTMLElement
+    expect(head).toHaveTextContent('16 m · ca. 3 Minuten')
+    expect(screen.queryByText(/Gesamtstrecke/)).not.toBeInTheDocument()
     expect(directions.getRoomDirections).toHaveBeenCalledWith('r1', false)
   })
 
@@ -95,6 +97,14 @@ describe('RoomDirections', () => {
     expect(screen.queryByText(/Minute/)).not.toBeInTheDocument()
     // the toggle stays so the visitor can switch back
     expect(screen.getByRole('button', { name: 'Barrierefrei (nur Aufzüge)' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('does not repeat "ca." when the time is already "unter 1 Minute"', async () => {
+    directions.getRoomDirections.mockResolvedValue({ ...available, distanceMeters: 13.6, walkingSeconds: 11 })
+    render(<RoomDirections roomId="r1" />)
+    await screen.findByRole('list')
+    const head = screen.getByRole('heading', { name: 'Wegbeschreibung' }).parentElement as HTMLElement
+    expect(head).toHaveTextContent('13,6 m · unter 1 Minute')
   })
 
   it('shows an error when loading fails', async () => {
