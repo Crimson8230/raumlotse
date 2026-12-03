@@ -108,5 +108,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     return undefined as T
   }
 
-  return (await response.json()) as T
+  // Success responses without a body (e.g. 200/201 of the placement endpoints) must not fail on JSON parsing.
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
 }

@@ -469,7 +469,7 @@ export default function MapPage({ editable = false }: { editable?: boolean }) {
             />{' '}
             Displays anzeigen
           </label>
-          {showDisplays && floorDisplays.error && <ErrorMessage>{floorDisplays.error}</ErrorMessage>}
+          {showDisplays && (pathError ?? floorDisplays.error) && <ErrorMessage>{pathError ?? floorDisplays.error}</ErrorMessage>}
           {showDisplays && floorDisplays.displays && (
             <DisplayAttachmentPanel
               displays={floorDisplays.displays}
