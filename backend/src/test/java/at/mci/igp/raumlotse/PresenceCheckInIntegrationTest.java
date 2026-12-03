@@ -227,6 +227,62 @@ class PresenceCheckInIntegrationTest extends AbstractIntegrationTest {
         }
     }
 
+    /** Feature 029 end to end: suggestion -> booking -> check-in state -> check-in with the QR method. */
+    @Test
+    void aSpontaneousBookingFromTheSuggestionCanBeCheckedInDirectly() {
+        Room room = createRoom("Spontaneous");
+        ReservationCreateRequest own = bookingRequest(room, "Spontaneous Group");
+        var owner = TestActors.ownerOf(own);
+
+        var preview = checkIns.preview(room.getId(), owner);
+        assertThat(preview.spontaneous().free()).isTrue();
+        assertThat(preview.spontaneous().bookable()).isTrue();
+        assertThat(preview.spontaneous().suggestedStart()).isAfter(Instant.now());
+
+        ReservationCreateRequest request = new ReservationCreateRequest(preview.spontaneous().suggestedStart(),
+                preview.spontaneous().suggestedEnd(), room.getSeatingArrangements().get(0).getId(), 2, List.of(), null,
+                "Spontaneous Group", "Spontane Besprechung");
+        UUID reservationId = TestActors.create(jdbc, reservationService, room.getId(), request).id();
+
+        var state = reservationService.checkInState(reservationId, owner);
+        assertThat(state.canCheckInNow()).isTrue();
+
+        reservationService.activateReservation(reservationId, owner, CheckInMethod.QR);
+
+        Reservation stored = reservationRepository.findById(reservationId).orElseThrow();
+        assertThat(stored.getStatus()).isEqualTo(ReservationStatus.ACTIVE);
+        assertThat(stored.getCheckInMethod()).isEqualTo(CheckInMethod.QR);
+        assertThat(roomStatus.status(room.getId(), VIEWER).devices()).isEqualTo(PREPARED);
+    }
+
+    @Test
+    void theRoomIsBusyForSomeoneElseAndStillBookableNextToTheCallersOwnLaterBooking() {
+        Room room = createRoom("Busy and own");
+        ReservationCreateRequest firstRequest = bookingRequest(room, "Busy Group");
+        UUID busy = TestActors.create(jdbc, reservationService, room.getId(), firstRequest).id();
+        moveTo(busy, Instant.now().minus(5, ChronoUnit.MINUTES), Instant.now().plus(25, ChronoUnit.MINUTES));
+
+        // A registered person without any booking in this room (registered through a booking in another room).
+        Room otherRoom = createRoom("Stranger home");
+        ReservationCreateRequest strangerRequest = bookingRequest(otherRoom, "Stranger Group");
+        TestActors.create(jdbc, reservationService, otherRoom.getId(), strangerRequest);
+        var stranger = checkIns.preview(room.getId(), TestActors.ownerOf(strangerRequest));
+        assertThat(stranger.spontaneous().free()).isFalse();
+        assertThat(stranger.spontaneous().bookable()).isFalse();
+        assertThat(stranger.spontaneous().busyUntil()).isAfter(Instant.now());
+
+        UUID later = TestActors.create(jdbc, reservationService, room.getId(), bookingRequest(room, "Later Group")).id();
+        moveTo(later, Instant.now().plus(30, ChronoUnit.MINUTES), Instant.now().plus(90, ChronoUnit.MINUTES));
+        moveTo(busy, Instant.now().minus(2, ChronoUnit.HOURS), Instant.now().minus(1, ChronoUnit.HOURS));
+        var own = checkIns.preview(room.getId(), TestActors.ownerOf(bookingRequest(room, "Later Group")));
+        // Check-in only considers bookings of the current Berlin day; skip the assertions in the half hour before midnight.
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+                own.outcome() == at.mci.igp.raumlotse.dto.CheckInPreviewResponse.Outcome.TOO_EARLY);
+        assertThat(own.spontaneous().bookable()).isTrue();
+        assertThat(own.spontaneous().suggestedEnd()).isEqualTo(
+                reservationRepository.findById(later).orElseThrow().getStartTime());
+    }
+
     private Room createRoom(String name) {
         var building = buildings.create("Check-in " + name + " " + UUID.randomUUID());
         var floor = floors.create(building.getId(), "1");

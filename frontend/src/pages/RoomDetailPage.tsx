@@ -7,6 +7,8 @@ import { listEquipmentTypes } from '../API/equipmentTypes'
 import { getRoomStatus } from '../API/roomStatus'
 import { listFavoriteRooms } from '../API/favoriteRooms'
 import { FavoriteToggle } from '../components/FavoriteToggle/FavoriteToggle'
+import { DirectCheckInPrompt } from '../components/DirectCheckInPrompt/DirectCheckInPrompt'
+import type { CheckInMethod } from '../types/checkIn'
 import { ReservationForm } from '../components/ReservationForm/ReservationForm'
 import { ReservationList } from '../components/ReservationList/ReservationList'
 import { RoomOverview } from '../components/RoomOverview/RoomOverview'
@@ -37,6 +39,9 @@ export default function RoomDetailPage() {
   const [searchParams] = useSearchParams()
   const requestedStart = searchParams.get('start')
   const requestedEnd = searchParams.get('end')
+  // Set by the room's check-in page (QR or NFC) so that a direct check-in is recorded with that method (feature 029).
+  const via = searchParams.get('via')
+  const checkInMethod: CheckInMethod | undefined = via === 'qr' ? 'QR' : via === 'nfc' ? 'NFC' : undefined
   const [prefill, setPrefill] = useState<{ start: string; end: string } | null>(null)
   const [room, setRoom] = useState<Room | undefined>(undefined)
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set())
@@ -48,6 +53,8 @@ export default function RoomDetailPage() {
   const [equipmentNames, setEquipmentNames] = useState<Record<string, string>>({})
   const [now, setNow] = useState(() => new Date())
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  // The booking just saved, for the question "Direkt einchecken?" (feature 029).
+  const [justBooked, setJustBooked] = useState<Reservation | null>(null)
   const [refreshSignal, setRefreshSignal] = useState(0)
 
   // One reservation query feeds "Meine Buchungen", the day occupancy, the management list and device eligibility.
@@ -153,6 +160,7 @@ export default function RoomDetailPage() {
 
   function handleReservationSaved(reservation: Reservation) {
     setSuccessMessage(`Reservierung erfolgreich durch ${reservation.createdBy} gebucht.`)
+    setJustBooked(reservation)
     setPrefill(null)
     setFormKey((prev) => prev + 1)
     setRefreshSignal((prev) => prev + 1)
@@ -214,6 +222,15 @@ export default function RoomDetailPage() {
         <p role="status" className="feedback-success">
           {successMessage}
         </p>
+      )}
+
+      {justBooked && (
+        <DirectCheckInPrompt
+          key={justBooked.id}
+          reservation={justBooked}
+          method={checkInMethod}
+          onDismiss={() => setJustBooked(null)}
+        />
       )}
 
       {reservationsError && <ErrorMessage>{reservationsError}</ErrorMessage>}

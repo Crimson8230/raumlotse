@@ -37,6 +37,8 @@ export interface Reservation {
   eventTitle?: string | null
   createdAt: string | null
   ownedByMe: boolean
+  /** Only after the in-app check-in (feature 029): devices that did not acknowledge the switching. */
+  failedDevices?: Exclude<import('./roomDevice').RoomDeviceKind, 'PROJECTOR'>[]
 }
 
 export interface ReservationCreatePayload {

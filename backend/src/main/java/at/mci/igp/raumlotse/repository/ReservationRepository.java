@@ -125,4 +125,14 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
 
     List<Reservation> findTop10ByCreatedByUserIdAndStatusInAndEndTimeGreaterThanOrderByStartTimeAsc(
             UUID createdByUserId, Collection<ReservationStatus> statuses, Instant now);
+
+    /** Start of the earliest RESERVED or ACTIVE reservation of a room that begins at or after {@code from} (feature 029). */
+    @Query("""
+        select min(r.startTime) from Reservation r
+        where r.room.id = :roomId
+          and r.status in (at.mci.igp.raumlotse.domain.ReservationStatus.RESERVED,
+                           at.mci.igp.raumlotse.domain.ReservationStatus.ACTIVE)
+          and r.startTime >= :from
+    """)
+    Optional<Instant> findNextStart(@Param("roomId") UUID roomId, @Param("from") Instant from);
 }

@@ -2,6 +2,8 @@ package at.mci.igp.raumlotse.dto;
 
 import at.mci.igp.raumlotse.domain.Reservation;
 import at.mci.igp.raumlotse.domain.ReservationStatus;
+import at.mci.igp.raumlotse.domain.RoomDeviceKind;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -21,7 +23,36 @@ public record ReservationResponse(
         String reservedFor,
         Instant createdAt,
         boolean ownedByMe,
-        String eventTitle) {
+        String eventTitle,
+        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<RoomDeviceKind> failedDevices) {
+    /** Compatibility constructor without the failed devices (feature 029 added them last; only set by the check-in). */
+    public ReservationResponse(
+            UUID id,
+            UUID roomId,
+            String roomName,
+            Instant startTime,
+            Instant endTime,
+            ReservationStatus status,
+            SeatingArrangementResponse seatingArrangement,
+            Integer expectedAttendees,
+            List<EquipmentTypeResponse> additionalEquipment,
+            String note,
+            String createdBy,
+            String reservedFor,
+            Instant createdAt,
+            boolean ownedByMe,
+            String eventTitle) {
+        this(id, roomId, roomName, startTime, endTime, status, seatingArrangement, expectedAttendees,
+                additionalEquipment, note, createdBy, reservedFor, createdAt, ownedByMe, eventTitle, null);
+    }
+
+    /** The same reservation, reporting the devices that did not acknowledge the check-in (feature 029). */
+    public ReservationResponse withFailedDevices(List<RoomDeviceKind> failed) {
+        return new ReservationResponse(id, roomId, roomName, startTime, endTime, status, seatingArrangement,
+                expectedAttendees, additionalEquipment, note, createdBy, reservedFor, createdAt, ownedByMe, eventTitle,
+                failed);
+    }
+
     /** Compatibility constructor without the event title (feature 022 added it last). */
     public ReservationResponse(
             UUID id,

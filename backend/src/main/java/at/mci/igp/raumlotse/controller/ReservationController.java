@@ -4,6 +4,8 @@ import at.mci.igp.raumlotse.dto.Actor;
 import at.mci.igp.raumlotse.dto.AuthenticatedUser;
 import at.mci.igp.raumlotse.dto.EquipmentTypeResponse;
 import at.mci.igp.raumlotse.dto.ReservationCreateRequest;
+import at.mci.igp.raumlotse.dto.ActivateReservationRequest;
+import at.mci.igp.raumlotse.dto.ReservationCheckInStateResponse;
 import at.mci.igp.raumlotse.dto.ReservationResponse;
 import at.mci.igp.raumlotse.dto.ReservationSweepResponse;
 import at.mci.igp.raumlotse.dto.ReservationUpdateRequest;
@@ -89,8 +91,16 @@ public class ReservationController {
     }
 
     @PostMapping("/api/reservations/{reservationId}/activate")
-    public ReservationResponse activateReservation(@PathVariable UUID reservationId, Authentication authentication) {
-        return reservationService.activateReservation(reservationId, actor(authentication));
+    public ReservationResponse activateReservation(@PathVariable UUID reservationId,
+            @RequestBody(required = false) ActivateReservationRequest request, Authentication authentication) {
+        return reservationService.activateReservation(reservationId, actor(authentication),
+                request != null ? request.method() : null);
+    }
+
+    @GetMapping("/api/reservations/{reservationId}/check-in-state")
+    public ReservationCheckInStateResponse checkInState(@PathVariable UUID reservationId,
+            Authentication authentication) {
+        return reservationService.checkInState(reservationId, actor(authentication));
     }
 
     @PostMapping("/api/reservations/{reservationId}/complete")

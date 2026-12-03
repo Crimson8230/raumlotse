@@ -48,7 +48,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 @at.mci.igp.raumlotse.security.WithMockAdmin
 @Import(SecurityConfig.class)
 class ReservationControllerTest {
-
+
+
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private at.mci.igp.raumlotse.service.EffectivePermissionService effectivePermissions;
     @Autowired
@@ -434,11 +435,50 @@ class ReservationControllerTest {
                 new SeatingArrangementResponse(UUID.randomUUID(), "Theater", 40),
                 20, List.of(), null, "Alice", Instant.now());
 
-        when(reservationService.activateReservation(eq(resId), any())).thenReturn(res);
+        when(reservationService.activateReservation(eq(resId), any(), any())).thenReturn(res);
 
         mockMvc.perform(post("/api/reservations/{reservationId}/activate", resId).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void activateReservation_withMethodPassesItOn() throws Exception {
+        UUID resId = UUID.randomUUID();
+        ReservationResponse res = new ReservationResponse(
+                resId, UUID.randomUUID(), "Room 101",
+                Instant.now(), Instant.now().plus(1, ChronoUnit.HOURS),
+                ReservationStatus.ACTIVE,
+                new SeatingArrangementResponse(UUID.randomUUID(), "Theater", 40),
+                20, List.of(), null, "Alice", Instant.now());
+        when(reservationService.activateReservation(eq(resId), any(), eq(at.mci.igp.raumlotse.domain.CheckInMethod.QR)))
+                .thenReturn(res);
+
+        mockMvc.perform(post("/api/reservations/{reservationId}/activate", resId).with(csrf())
+                        .contentType("application/json").content("{\"method\":\"QR\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void activateReservation_unknownMethodIsRejected() throws Exception {
+        mockMvc.perform(post("/api/reservations/{reservationId}/activate", UUID.randomUUID()).with(csrf())
+                        .contentType("application/json").content("{\"method\":\"TELEPATHY\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void checkInState_returnsTheContractShape() throws Exception {
+        UUID resId = UUID.randomUUID();
+        when(reservationService.checkInState(eq(resId), any())).thenReturn(
+                new at.mci.igp.raumlotse.dto.ReservationCheckInStateResponse(false,
+                        Instant.parse("2026-10-09T08:00:00Z"), "Der Check-in ist ab 10:00 Uhr möglich."));
+
+        mockMvc.perform(get("/api/reservations/{reservationId}/check-in-state", resId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canCheckInNow").value(false))
+                .andExpect(jsonPath("$.opensAt").value("2026-10-09T08:00:00Z"))
+                .andExpect(jsonPath("$.detail").value("Der Check-in ist ab 10:00 Uhr möglich."));
     }
 
     @Test
@@ -535,7 +575,7 @@ class ReservationControllerTest {
     void activateReservation_terminalState_returns409() throws Exception {
         UUID resId = UUID.randomUUID();
 
-        when(reservationService.activateReservation(eq(resId), any()))
+        when(reservationService.activateReservation(eq(resId), any(), any()))
                 .thenThrow(new ConflictException("Die Reservierung kann im Status nicht eingecheckt werden: EXPIRED"));
 
         mockMvc.perform(post("/api/reservations/{reservationId}/activate", resId).with(csrf()))

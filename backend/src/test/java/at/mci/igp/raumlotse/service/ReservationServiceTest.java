@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -448,6 +449,98 @@ class ReservationServiceTest {
         assertThat(r.getCheckedInByUserId()).isEqualTo(TestActors.ADMIN.userId());
         assertThat(r.getCheckedInAt()).isEqualTo(fixedNow);
         verify(roomAutomation).prepare(r);
+    }
+
+    private Reservation reservedAt(Instant start) throws Exception {
+        UUID resId = UUID.randomUUID();
+        Reservation r = new Reservation();
+        setField(r, "id", resId);
+        setField(r, "room", activeRoom);
+        setField(r, "seatingArrangement", seatingArrangement);
+        setField(r, "status", ReservationStatus.RESERVED);
+        setField(r, "createdBy", "Alice");
+        setField(r, "createdAt", Instant.now());
+        setField(r, "startTime", start);
+        setField(r, "endTime", start.plus(Duration.ofHours(1)));
+        when(reservationRepository.findById(resId)).thenReturn(Optional.of(r));
+        lenient().when(reservationRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        return r;
+    }
+
+    @Test
+    void activateReservation_recordsTheGivenOnSiteMethod() throws Exception {
+        Reservation r = reservedAt(fixedNow);
+
+        reservationService.activateReservation(r.getId(), TestActors.ADMIN, at.mci.igp.raumlotse.domain.CheckInMethod.QR);
+
+        assertThat(r.getCheckInMethod()).isEqualTo(at.mci.igp.raumlotse.domain.CheckInMethod.QR);
+        assertThat(r.getStatus()).isEqualTo(ReservationStatus.ACTIVE);
+    }
+
+    @Test
+    void activateReservation_reportsDevicesThatDidNotAcknowledge() throws Exception {
+        Reservation r = reservedAt(fixedNow);
+        when(roomAutomation.prepare(r)).thenReturn(new RoomAutomationService.AutomationResult(
+                List.of(at.mci.igp.raumlotse.domain.RoomDeviceKind.DOOR)));
+
+        var response = reservationService.activateReservation(r.getId(), TestActors.ADMIN);
+
+        assertThat(response.status()).isEqualTo(ReservationStatus.ACTIVE);
+        assertThat(response.failedDevices()).containsExactly(at.mci.igp.raumlotse.domain.RoomDeviceKind.DOOR);
+    }
+
+    @Test
+    void activateReservation_withoutMethodRecordsManual() throws Exception {
+        Reservation r = reservedAt(fixedNow);
+
+        reservationService.activateReservation(r.getId(), TestActors.ADMIN, null);
+
+        assertThat(r.getCheckInMethod()).isEqualTo(at.mci.igp.raumlotse.domain.CheckInMethod.MANUAL);
+    }
+
+    @Test
+    void checkInState_bookingStartingInTheNextMinuteCanBeCheckedInNow() throws Exception {
+        Reservation r = reservedAt(fixedNow.plus(Duration.ofMinutes(1)));
+
+        var state = reservationService.checkInState(r.getId(), TestActors.ADMIN);
+
+        assertThat(state.canCheckInNow()).isTrue();
+        assertThat(state.opensAt()).isNull();
+        assertThat(state.detail()).isNull();
+    }
+
+    @Test
+    void checkInState_bookingOutsideTheWindowNamesWhenCheckInOpens() throws Exception {
+        Reservation r = reservedAt(fixedNow.plus(Duration.ofHours(2)));
+
+        var state = reservationService.checkInState(r.getId(), TestActors.ADMIN);
+
+        assertThat(state.canCheckInNow()).isFalse();
+        assertThat(state.opensAt()).isEqualTo(fixedNow.plus(Duration.ofHours(2)).minus(Duration.ofMinutes(10)));
+        assertThat(state.detail()).contains("Check-in ist ab").contains("Uhr möglich");
+    }
+
+    @Test
+    void checkInState_roomStillOccupiedBeforeStartDelaysCheckIn() throws Exception {
+        Reservation r = reservedAt(fixedNow.plus(Duration.ofMinutes(5)));
+        Reservation other = new Reservation();
+        setField(other, "id", UUID.randomUUID());
+        setField(other, "endTime", fixedNow.plus(Duration.ofMinutes(3)));
+        when(reservationRepository.findCovering(any(), any())).thenReturn(List.of(other));
+
+        var state = reservationService.checkInState(r.getId(), TestActors.ADMIN);
+
+        assertThat(state.canCheckInNow()).isFalse();
+        assertThat(state.detail()).contains("noch belegt");
+    }
+
+    @Test
+    void checkInState_ofForeignBookingIsRejected() throws Exception {
+        Reservation r = reservedAt(fixedNow);
+        setField(r, "createdByUserId", UUID.randomUUID());
+
+        assertThatThrownBy(() -> reservationService.checkInState(r.getId(), new at.mci.igp.raumlotse.dto.Actor(UUID.randomUUID(), false)))
+                .isInstanceOf(NotFoundException.class);
     }
 
     @Test

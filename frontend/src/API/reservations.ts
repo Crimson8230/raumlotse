@@ -1,4 +1,5 @@
 import { apiRequest } from './client'
+import type { CheckInMethod, ReservationCheckInState } from '../types/checkIn'
 import type {
   EquipmentTypeSummary,
   Reservation,
@@ -46,10 +47,16 @@ export function updateReservationMetadata(
   })
 }
 
-export function activateReservation(reservationId: string): Promise<Reservation> {
+/** In-app check-in; `method` is QR or NFC when the booking was made through the room's check-in page. */
+export function activateReservation(reservationId: string, method?: CheckInMethod): Promise<Reservation> {
   return apiRequest<Reservation>(`/api/reservations/${reservationId}/activate`, {
     method: 'POST',
+    ...(method ? { body: JSON.stringify({ method }) } : {}),
   })
+}
+
+export function getReservationCheckInState(reservationId: string): Promise<ReservationCheckInState> {
+  return apiRequest<ReservationCheckInState>(`/api/reservations/${reservationId}/check-in-state`)
 }
 
 export function completeReservation(reservationId: string): Promise<Reservation> {

@@ -74,6 +74,7 @@ beforeEach(() => {
   reservations.getAvailableEquipment.mockResolvedValue([])
   favoriteRooms.listFavoriteRooms.mockResolvedValue([])
   reservations.listRoomReservations.mockResolvedValue([])
+  reservations.getReservationCheckInState.mockResolvedValue({ canCheckInNow: false, opensAt: null, detail: null })
   equipmentTypes.listEquipmentTypes.mockResolvedValue([])
   directions.getRoomDirections.mockResolvedValue({
     roomId: 'room-1', accessibleOnly: false, available: false, reason: 'NO_ENTRANCE', steps: [],
@@ -376,6 +377,87 @@ describe('RoomDetailPage', () => {
         endTime: new Date(2026, 9, 5, 12, 30).toISOString(),
       }),
     )
+  })
+
+  describe('"Direkt einchecken?" after the booking (feature 029)', () => {
+    const saved = {
+      id: 'res-9', roomId: 'room-1', roomName: 'Room 101', startTime: start.toISOString(), endTime: end.toISOString(),
+      status: 'RESERVED' as const, seatingArrangement: { id: SEATING_ID, name: 'Theater', maxCapacity: 40 },
+      expectedAttendees: 10, additionalEquipment: [], note: null, createdBy: 'Alice', reservedFor: 'Jane Doe',
+      createdAt: start.toISOString(), ownedByMe: true,
+    }
+
+    async function bookFrom(url: string) {
+      const user = userEvent.setup()
+      rooms.getRoom.mockResolvedValue(sampleRoom())
+      reservations.createReservation.mockResolvedValue(saved)
+      renderComponent(url)
+      await user.type(await screen.findByLabelText(/teilnehmende/i), '10')
+      await user.type(screen.getByLabelText(/^veranstaltung/i), 'Statistik I, Übung')
+      await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
+      return user
+    }
+
+    it('asks right after the booking, moves the focus to the question and checks in on request', async () => {
+      reservations.getReservationCheckInState.mockResolvedValue({ canCheckInNow: true, opensAt: null, detail: null })
+      reservations.activateReservation.mockResolvedValue({ ...saved, status: 'ACTIVE' })
+      roomStatus.getRoomStatus.mockResolvedValue({
+        roomId: 'room-1', status: 'OCCUPIED', lastPresenceAt: null,
+        devices: { lighting: true, ventilation: true, door: 'UNLOCKED' },
+      })
+
+      const user = await bookFrom(prefillUrl)
+
+      const heading = await screen.findByRole('heading', { name: 'Direkt einchecken?' })
+      expect(heading).toHaveFocus()
+      expect(reservations.getReservationCheckInState).toHaveBeenCalledWith('res-9')
+      await user.click(screen.getByRole('button', { name: 'Jetzt einchecken' }))
+      expect(reservations.activateReservation).toHaveBeenCalledWith('res-9', undefined)
+      expect(await screen.findByText('Licht an')).toBeInTheDocument()
+    })
+
+    it.each(['qr', 'nfc'])('stores the %s method when the booking came from the check-in page', async (via) => {
+      reservations.getReservationCheckInState.mockResolvedValue({ canCheckInNow: true, opensAt: null, detail: null })
+      reservations.activateReservation.mockResolvedValue({ ...saved, status: 'ACTIVE' })
+      roomStatus.getRoomStatus.mockRejectedValue(new Error('offline'))
+
+      const user = await bookFrom(`${prefillUrl}&via=${via}`)
+      await user.click(await screen.findByRole('button', { name: 'Jetzt einchecken' }))
+
+      expect(reservations.activateReservation).toHaveBeenCalledWith('res-9', via.toUpperCase())
+    })
+
+    it('ignores an unknown via value', async () => {
+      reservations.getReservationCheckInState.mockResolvedValue({ canCheckInNow: true, opensAt: null, detail: null })
+      reservations.activateReservation.mockResolvedValue({ ...saved, status: 'ACTIVE' })
+      roomStatus.getRoomStatus.mockRejectedValue(new Error('offline'))
+
+      const user = await bookFrom(`${prefillUrl}&via=telepathy`)
+      await user.click(await screen.findByRole('button', { name: 'Jetzt einchecken' }))
+
+      expect(reservations.activateReservation).toHaveBeenCalledWith('res-9', undefined)
+    })
+
+    it('states from when check-in is possible instead of asking when the start is outside the window', async () => {
+      reservations.getReservationCheckInState.mockResolvedValue({
+        canCheckInNow: false, opensAt: '2026-10-05T08:50:00Z', detail: 'Der Check-in ist ab 10:50 Uhr möglich.',
+      })
+
+      await bookFrom(prefillUrl)
+
+      expect(await screen.findByText(/Check-in ab \d\d:\d\d möglich/)).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Direkt einchecken?' })).not.toBeInTheDocument()
+    })
+
+    it('"Später" removes the question', async () => {
+      reservations.getReservationCheckInState.mockResolvedValue({ canCheckInNow: true, opensAt: null, detail: null })
+
+      const user = await bookFrom(prefillUrl)
+      await user.click(await screen.findByRole('button', { name: 'Später' }))
+
+      expect(screen.queryByRole('heading', { name: 'Direkt einchecken?' })).not.toBeInTheDocument()
+      expect(reservations.activateReservation).not.toHaveBeenCalled()
+    })
   })
 
   it('opens an empty booking form for ?book=true', async () => {

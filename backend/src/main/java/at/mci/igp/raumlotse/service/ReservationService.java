@@ -5,10 +5,12 @@ import at.mci.igp.raumlotse.domain.EntityStatus;
 import at.mci.igp.raumlotse.domain.EquipmentType;
 import at.mci.igp.raumlotse.domain.Reservation;
 import at.mci.igp.raumlotse.domain.ReservationStatus;
+import at.mci.igp.raumlotse.domain.RoomDeviceKind;
 import at.mci.igp.raumlotse.domain.Room;
 import at.mci.igp.raumlotse.domain.SeatingArrangement;
 import at.mci.igp.raumlotse.dto.EquipmentTypeResponse;
 import at.mci.igp.raumlotse.dto.ReservationCreateRequest;
+import at.mci.igp.raumlotse.dto.ReservationCheckInStateResponse;
 import at.mci.igp.raumlotse.dto.ReservationResponse;
 import at.mci.igp.raumlotse.dto.ReservationSweepResponse;
 import at.mci.igp.raumlotse.dto.ReservationUpdateRequest;
@@ -289,6 +291,11 @@ public class ReservationService {
     }
 
     public ReservationResponse activateReservation(UUID reservationId, Actor actor) {
+        return activateReservation(reservationId, actor, null);
+    }
+
+    /** In-app check-in; {@code method} is QR or NFC when the booking was made via the room's check-in page (029). */
+    public ReservationResponse activateReservation(UUID reservationId, Actor actor, CheckInMethod method) {
         Reservation reservation = findManageableOrThrow(reservationId, actor, "activate");
         if (reservation.getStatus() != ReservationStatus.RESERVED) {
             throw new ConflictException("Die Reservierung kann im Status nicht eingecheckt werden: " + reservation.getStatus());
@@ -297,29 +304,54 @@ public class ReservationService {
         if (reservation.getEndTime() != null && !now.isBefore(reservation.getEndTime())) {
             throw new ConflictException("Der Reservierungszeitraum ist bereits vorbei; die Reservierung kann nicht eingecheckt werden.");
         }
-        // The same check-in window as on site (feature 014, FR-004, FR-022).
+        ReservationCheckInStateResponse state = windowState(reservation, now);
+        if (!state.canCheckInNow()) {
+            throw new ConflictException(state.detail());
+        }
+        reservation.setStatus(ReservationStatus.ACTIVE);
+        reservation.recordCheckIn(method != null ? method : CheckInMethod.MANUAL, actor.userId(), now);
+        Reservation saved = reservationRepository.save(reservation);
+        List<RoomDeviceKind> failedDevices = roomAutomation != null
+                ? roomAutomation.prepare(saved).failedDevices() : List.of();
+        return accessPolicy.view(saved, actor).withFailedDevices(failedDevices);
+    }
+
+    /** Read-only: can this booking be checked in now, or from when (feature 029). */
+    @Transactional(readOnly = true)
+    public ReservationCheckInStateResponse checkInState(UUID reservationId, Actor actor) {
+        Reservation reservation = findManageableOrThrow(reservationId, actor, "check-in-state");
+        Instant now = clock.instant();
+        if (reservation.getStatus() != ReservationStatus.RESERVED) {
+            return new ReservationCheckInStateResponse(false, null,
+                    "Die Reservierung kann im Status nicht eingecheckt werden: " + reservation.getStatus());
+        }
+        if (reservation.getEndTime() != null && !now.isBefore(reservation.getEndTime())) {
+            return new ReservationCheckInStateResponse(false, null,
+                    "Der Reservierungszeitraum ist bereits vorbei; die Reservierung kann nicht eingecheckt werden.");
+        }
+        return windowState(reservation, now);
+    }
+
+    /** The same check-in window as on site (feature 014, FR-004, FR-022), shared by the check and the activation. */
+    private ReservationCheckInStateResponse windowState(Reservation reservation, Instant now) {
         CheckInPolicy policy = checkInPolicy();
         if (CheckInWindow.missed(reservation, now, policy)) {
-            throw new ConflictException("Die Buchung ist abgelaufen, weil nicht rechtzeitig eingecheckt wurde.");
+            return new ReservationCheckInStateResponse(false, null,
+                    "Die Buchung ist abgelaufen, weil nicht rechtzeitig eingecheckt wurde.");
         }
         if (!CheckInWindow.timeOpen(reservation, now, policy)) {
-            throw new ConflictException(CheckInWindow.tooEarlyMessage(CheckInWindow.earliest(reservation, policy), false));
+            Instant opensAt = CheckInWindow.earliest(reservation, policy);
+            return new ReservationCheckInStateResponse(false, opensAt, CheckInWindow.tooEarlyMessage(opensAt, false));
         }
         if (CheckInWindow.beforeStart(reservation, now)) {
             Optional<Instant> occupiedUntil = CheckInWindow.occupiedUntil(reservation,
                     reservationRepository.findCovering(reservation.getRoom().getId(), now));
             if (occupiedUntil.isPresent()) {
-                throw new ConflictException(CheckInWindow.tooEarlyMessage(
-                        CheckInWindow.opensAt(reservation, occupiedUntil, policy), true));
+                Instant opensAt = CheckInWindow.opensAt(reservation, occupiedUntil, policy);
+                return new ReservationCheckInStateResponse(false, opensAt, CheckInWindow.tooEarlyMessage(opensAt, true));
             }
         }
-        reservation.setStatus(ReservationStatus.ACTIVE);
-        reservation.recordCheckIn(CheckInMethod.MANUAL, actor.userId(), now);
-        Reservation saved = reservationRepository.save(reservation);
-        if (roomAutomation != null) {
-            roomAutomation.prepare(saved);
-        }
-        return accessPolicy.view(saved, actor);
+        return new ReservationCheckInStateResponse(true, null, null);
     }
 
     public int expireUnattendedReservations() {

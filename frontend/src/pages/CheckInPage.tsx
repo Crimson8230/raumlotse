@@ -3,11 +3,48 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { checkIn, getCheckInPreview } from '../API/checkIn'
 import { formatApiError } from '../API/client'
 import { RoomDeviceIcons } from '../components/RoomDeviceIcons/RoomDeviceIcons'
-import type { CheckInMethod, CheckInPreview, CheckInResult } from '../types/checkIn'
+import type { CheckInMethod, CheckInPreview, CheckInResult, SpontaneousBooking } from '../types/checkIn'
 import { formatTime } from '../utils/date'
 import { ErrorMessage } from '../components/ui'
+import { failedDevicesMessage } from '../utils/deviceNames'
 
-const DEVICE_NAMES = { LIGHTING: 'Licht', VENTILATION: 'Lüftung', DOOR: 'Tür' } as const
+/**
+ * Whether the room is free now and the way to book it (feature 029). The status is plain text; "Jetzt buchen" opens
+ * the normal booking form with the times the server suggested, and only offers itself while the room is bookable.
+ */
+function RoomStatusSection({ roomId, spontaneous, method }: {
+  roomId: string
+  spontaneous: SpontaneousBooking | undefined
+  method: CheckInMethod
+}) {
+  const normalBooking = <p><Link to={`/rooms/${roomId}`}>Raum jetzt buchen</Link></p>
+  if (!spontaneous) return normalBooking
+  if (!spontaneous.free && spontaneous.busyUntil) {
+    return (
+      <>
+        <p role="status">Belegt bis {formatTime(new Date(spontaneous.busyUntil))}</p>
+        {normalBooking}
+      </>
+    )
+  }
+  if (spontaneous.bookable && spontaneous.suggestedStart && spontaneous.suggestedEnd) {
+    const query = new URLSearchParams({
+      start: spontaneous.suggestedStart, end: spontaneous.suggestedEnd, via: method.toLowerCase(),
+    })
+    return (
+      <>
+        <p role="status">Der Raum ist frei</p>
+        <p><Link className="btn-primary" to={`/rooms/${roomId}?${query.toString()}`}>Jetzt buchen</Link></p>
+      </>
+    )
+  }
+  return (
+    <>
+      <p role="status">Der Raum ist gleich belegt</p>
+      {normalBooking}
+    </>
+  )
+}
 
 /**
  * On-site check-in (feature 014), opened from the room's QR code (`?method=qr`) or NFC tag (`?method=nfc`).
@@ -65,11 +102,7 @@ export default function CheckInPage() {
         <>
           <p role="status">{result.alreadyActive ? 'Die Buchung ist bereits in Nutzung.' : 'Anwesenheit bestätigt – der Raum ist jetzt belegt.'}</p>
           {result.devices && <RoomDeviceIcons devices={result.devices} />}
-          {result.failedDevices.length > 0 && (
-            <p role="alert">
-              Folgende Geräte konnten nicht geschaltet werden: {result.failedDevices.map((kind) => DEVICE_NAMES[kind]).join(', ')}
-            </p>
-          )}
+          {failedDevicesMessage(result.failedDevices) && <p role="alert">{failedDevicesMessage(result.failedDevices)}</p>}
         </>
       ) : (
         <>
@@ -86,10 +119,10 @@ export default function CheckInPage() {
             <p role="status">Die Buchung ist abgelaufen, weil nicht rechtzeitig eingecheckt wurde.</p>
           )}
           {preview.outcome === 'NO_MATCH' && (
-            <>
-              <p role="status">Für diesen Raum gibt es heute keine passende Buchung.</p>
-              <p><Link to={`/rooms/${roomId}`}>Raum jetzt buchen</Link></p>
-            </>
+            <p role="status">Für diesen Raum gibt es heute keine passende Buchung.</p>
+          )}
+          {(preview.outcome === 'NO_MATCH' || preview.outcome === 'TOO_EARLY' || preview.outcome === 'EXPIRED') && (
+            <RoomStatusSection roomId={roomId} spontaneous={preview.spontaneous} method={method} />
           )}
         </>
       )}
