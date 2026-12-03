@@ -101,7 +101,7 @@ describe('paging', () => {
 
 describe('address fragment', () => {
   it('reads token and interval', () => {
-    expect(parseFragment('#token=abc_DEF-1&interval=20')).toEqual({ token: 'abc_DEF-1', intervalSeconds: 20 })
+    expect(parseFragment('#token=abc_DEF-1&interval=20')).toEqual({ token: 'abc_DEF-1', intervalSeconds: 20, refreshSeconds: 60 })
   })
 
   it('uses 12 seconds by default and keeps the interval between 5 and 60 seconds', () => {
@@ -109,6 +109,24 @@ describe('address fragment', () => {
     expect(parseFragment('#token=t&interval=abc').intervalSeconds).toBe(12)
     expect(parseFragment('#token=t&interval=1').intervalSeconds).toBe(5)
     expect(parseFragment('#token=t&interval=600').intervalSeconds).toBe(60)
+  })
+
+  it('reads refresh independently of token and interval, with 60 seconds by default', () => {
+    expect(parseFragment('#token=t').refreshSeconds).toBe(60)
+    expect(parseFragment('#token=t&refresh=15')).toEqual({ token: 't', intervalSeconds: 12, refreshSeconds: 15 })
+    expect(parseFragment('#refresh=15&interval=20&token=t')).toEqual({ token: 't', intervalSeconds: 20, refreshSeconds: 15 })
+    expect(parseFragment('#token=t&interval=20&refresh=30')).toEqual({ token: 't', intervalSeconds: 20, refreshSeconds: 30 })
+  })
+
+  it.each([
+    ['1', 5], ['5', 5], ['300', 300], ['301', 300], ['9999', 300],
+    ['abc', 60], ['', 60], ['7.5', 60], ['-3', 60], ['1e2', 60], [' 15', 60],
+  ])('refresh=%s gives %i seconds', (raw, expected) => {
+    expect(parseFragment(`#token=t&refresh=${raw}`).refreshSeconds).toBe(expected)
+  })
+
+  it('uses the first refresh value when it is given twice', () => {
+    expect(parseFragment('#token=t&refresh=20&refresh=40').refreshSeconds).toBe(20)
   })
 
   it('has no token when it is missing or blank', () => {

@@ -4,6 +4,11 @@ const TIME_ZONE = 'Europe/Berlin'
 export const DEFAULT_INTERVAL_SECONDS = 12
 export const MIN_INTERVAL_SECONDS = 5
 export const MAX_INTERVAL_SECONDS = 60
+export const DEFAULT_REFRESH_SECONDS = 60
+export const MIN_REFRESH_SECONDS = 5
+export const MAX_REFRESH_SECONDS = 300
+/** Longest wait after an HTTP 429, however large the server's Retry-After is. */
+export const MAX_RETRY_AFTER_SECONDS = 300
 
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' })
 
@@ -66,9 +71,13 @@ export function clampPage(index: number, pageCount: number): number {
 export interface DisplayAddress {
   token: string | null
   intervalSeconds: number
+  refreshSeconds: number
 }
 
-/** Token and page-turn interval from the URL fragment (never sent to a server): `#token=…&interval=15`. */
+/**
+ * Token, page-turn interval and data refresh from the URL fragment (never sent to a server):
+ * `#token=…&interval=15&refresh=30`. `refresh` accepts whole numbers only, clamped to 5–300; anything else gives 60.
+ */
 export function parseFragment(hash: string): DisplayAddress {
   const params = new URLSearchParams(hash.replace(/^#/, ''))
   const rawToken = params.get('token')
@@ -77,7 +86,11 @@ export function parseFragment(hash: string): DisplayAddress {
   const intervalSeconds = params.get('interval') && Number.isFinite(requested)
     ? Math.min(MAX_INTERVAL_SECONDS, Math.max(MIN_INTERVAL_SECONDS, Math.round(requested)))
     : DEFAULT_INTERVAL_SECONDS
-  return { token, intervalSeconds }
+  const rawRefresh = params.get('refresh')
+  const refreshSeconds = rawRefresh !== null && /^\d+$/.test(rawRefresh)
+    ? Math.min(MAX_REFRESH_SECONDS, Math.max(MIN_REFRESH_SECONDS, Number(rawRefresh)))
+    : DEFAULT_REFRESH_SECONDS
+  return { token, intervalSeconds, refreshSeconds }
 }
 
 const clockFormat = new Intl.DateTimeFormat('de-AT', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
