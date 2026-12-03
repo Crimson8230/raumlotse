@@ -43,7 +43,8 @@ describe('administration routes and mode', () => {
     open('/admin/users')
     await screen.findByRole('heading', { name: 'Benutzerrollen' })
     expect(screen.getByRole('link', { name: 'Benutzerrollen' })).toBeVisible()
-    expect(await screen.findByText('Administrationsmodus aktiv')).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Administrationsmodus beenden' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Rollenrechte bearbeiten' })).toHaveAttribute('href', '/admin/roles')
   })
 
   it('denies a regular user, hides administration navigation and loads nothing', async () => {
@@ -110,11 +111,11 @@ describe('administration routes and mode', () => {
 
   it('keeps the user view free of administration links', async () => {
     vi.mocked(roles.getCurrentRoles).mockResolvedValue({ ...viewer, roles: [...viewer.roles] })
-    open('/maps')
+    open('/rooms')
     await screen.findByRole('navigation', { name: 'Hauptnavigation' })
     expect(await screen.findByRole('link', { name: 'Räume' })).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Standorte' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Karten bearbeiten' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Karten' })).not.toBeInTheDocument()
   })
 
   it('uses the existing sign-in flow for an expired identity', async () => {

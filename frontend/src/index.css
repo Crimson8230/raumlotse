@@ -171,6 +171,17 @@ button:disabled {
   color: var(--color-background);
 }
 
+/* Deaktiviert = nur Umriss: gefüllte (primär) und rote Buttons verlieren Füllung und Signalfarbe, sonst steht
+   gedämpfter Text auf Tinte und ist kaum lesbar. Steht nach den Varianten, damit es sie überschreibt. */
+button:disabled,
+.btn-primary:disabled,
+.btn-danger:disabled {
+  background: transparent;
+  border-color: var(--color-muted);
+  color: var(--color-muted);
+  box-shadow: none;
+}
+
 #root {
   min-height: 100vh;
   display: flex;

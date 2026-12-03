@@ -46,7 +46,7 @@ describe('Navigation', () => {
     mode.state.adminMode = true
     renderNav('/')
     expect(screen.getByRole('link', { name: 'Standorte' })).toBeVisible()
-    expect(screen.queryByRole('link', { name: 'Karten bearbeiten' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Karten' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Statistiken' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Belegung' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Benutzerrollen' })).not.toBeInTheDocument()
@@ -55,9 +55,9 @@ describe('Navigation', () => {
   it('shows the user view links only, without any mode switch, to regular users', () => {
     renderNav('/')
 
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Übersicht' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Räume' })).toHaveAttribute('href', '/rooms')
-    expect(screen.getByRole('link', { name: 'Karten' })).toHaveAttribute('href', '/maps')
+    expect(screen.queryByRole('link', { name: 'Karten' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Standorte' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Benutzerrollen' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Administrationsmodus/ })).not.toBeInTheDocument()
@@ -75,18 +75,19 @@ describe('Navigation', () => {
     expect(mode.setMode).toHaveBeenCalledWith(true)
   })
 
-  it('shows administration links and a persistent indicator while the mode is on and ends it in one click', async () => {
+  it('shows administration links and the switch while the mode is on and ends it in one click', async () => {
     const user = userEvent.setup()
     mode.state.admin = true
     mode.state.adminMode = true
     renderNav('/')
 
     expect(screen.getByRole('link', { name: 'Standorte' })).toHaveAttribute('href', '/admin/locations')
-    expect(screen.getByRole('link', { name: 'Karten bearbeiten' })).toHaveAttribute('href', '/admin/maps')
+    expect(screen.getByRole('link', { name: 'Karten' })).toHaveAttribute('href', '/admin/maps')
+    expect(screen.queryByRole('link', { name: 'Rollenrechte' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Belegung' })).toHaveAttribute('href', '/admin/occupancy')
     expect(screen.getByRole('link', { name: 'Benutzerrollen' })).toHaveAttribute('href', '/admin/users')
     expect(screen.getByRole('link', { name: 'Systemeinstellungen' })).toHaveAttribute('href', '/admin/settings')
-    expect(screen.getByRole('status')).toHaveTextContent('Administrationsmodus aktiv')
     await user.click(screen.getByRole('button', { name: 'Administrationsmodus beenden' }))
 
     expect(mode.setMode).toHaveBeenCalledWith(false)
@@ -122,19 +123,19 @@ describe('Navigation', () => {
     renderNav('/rooms/some-id')
 
     expect(screen.getByRole('link', { name: 'Räume' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Übersicht' })).not.toHaveAttribute('aria-current')
   })
 
   it('activates the clicked link, deactivating the previous one', async () => {
     const user = userEvent.setup()
     renderNav('/')
 
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Übersicht' })).toHaveAttribute('aria-current', 'page')
 
     await user.click(screen.getByRole('link', { name: 'Räume' }))
 
     expect(screen.getByRole('link', { name: 'Räume' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Übersicht' })).not.toHaveAttribute('aria-current')
   })
 })
 
@@ -155,21 +156,22 @@ describe('Navigation layout (feature 019, FR-015)', () => {
       style.remove()
     }
   })
-  it('keeps the administration indicator and switch from wrapping internally', async () => {
+  it('keeps the switch from wrapping internally', async () => {
     const { readFileSync } = await import('node:fs')
     const { join } = await import('node:path')
     const css = readFileSync(join(__dirname, 'Navigation.css'), 'utf8')
-    expect(css).toMatch(/\.nav-admin-indicator,\s*\.nav-admin-mode button\s*\{\s*white-space:\s*nowrap/)
-    expect(css).toMatch(/\.nav-admin-mode\s*\{[^}]*flex:\s*0 0 auto/)
+    expect(css).toMatch(/\.nav-admin-mode button\s*\{\s*white-space:\s*nowrap/)
+    expect(css).toMatch(/\.nav-end\s*\{[^}]*flex:\s*0 0 auto/)
   })
 
-  it('shows all admin links and the indicator in one navigation landmark', () => {
+  it('shows all admin links, the logo and the switch in one navigation landmark', () => {
     mode.state = { loading: false, failed: false, admin: true, adminMode: true }
     mode.eligible = true
     mode.permissions = ['READ', 'BUILDING_MANAGE', 'MAP_MANAGE', 'STATISTICS_READ']
     renderNav('/admin/locations')
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
     expect(within(nav).getAllByRole('link').length).toBeGreaterThanOrEqual(8)
-    expect(within(nav).getByRole('status')).toHaveTextContent('Administrationsmodus aktiv')
+    expect(within(nav).getByRole('link', { name: 'Raumlotse – Übersicht' })).toHaveAttribute('href', '/')
+    expect(within(nav).getByRole('button', { name: 'Administrationsmodus beenden' })).toBeVisible()
   })
 })

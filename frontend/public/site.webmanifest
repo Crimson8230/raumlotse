@@ -1,0 +1,11 @@
+{
+  "name": "Raumlotse",
+  "short_name": "Raumlotse",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ],
+  "theme_color": "#161614",
+  "background_color": "#E7E5DD",
+  "display": "standalone"
+}

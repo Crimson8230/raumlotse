@@ -59,7 +59,7 @@ describe('protected routes', () => {
     await user.type(screen.getByLabelText('Passwort'), 'password')
     await user.click(screen.getByRole('button', { name: 'Anmelden' }))
     expect(await screen.findByRole('navigation')).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Raumlotse' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Übersicht' })).toBeInTheDocument()
     expect(auth.login).toHaveBeenCalledWith({ email: 'user@example.test', password: 'password' })
     expect(auth.refreshCsrfToken).toHaveBeenCalledTimes(2)
   })
