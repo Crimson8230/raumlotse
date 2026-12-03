@@ -238,7 +238,7 @@ public class AdminOccupancyService {
         return new AdminOccupancyResponse.BookingEntry(row.reservationId(), row.roomId(), row.roomName(), row.buildingId(),
                 row.buildingName(), row.floorId(), row.floorName(), row.startTime(), row.endTime(), row.expectedAttendees(),
                 checkedIn ? AdminOccupancyResponse.CheckInStatus.CHECKED_IN : AdminOccupancyResponse.CheckInStatus.NOT_CHECKED_IN,
-                checkedIn ? row.checkedInAt() : null);
+                checkedIn ? row.checkedInAt() : null, row.eventTitle());
     }
 
     private void requireBuilding(UUID buildingIdOrNull) {

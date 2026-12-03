@@ -120,6 +120,6 @@ class BookingConfirmationIntegrationTest extends AbstractIntegrationTest {
 
     private ReservationCreateRequest request(Instant start, boolean emailNotification) {
         return new ReservationCreateRequest(start, start.plusSeconds(3600), seating.getId(), 4,
-                List.of(), null, "Team", emailNotification);
+                List.of(), null, "Team", "Testveranstaltung", emailNotification);
     }
 }

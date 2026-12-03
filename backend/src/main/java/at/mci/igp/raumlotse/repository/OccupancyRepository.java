@@ -85,7 +85,7 @@ public class OccupancyRepository {
                 ? reservation.getCheckedInAt() : reservation.getStartTime();
         return new BookingRow(reservation.getId(), room.getId(), room.getName(), building.getId(), building.getName(),
                 building.getStatus(), floor.getId(), floor.getName(), reservation.getStartTime(), reservation.getEndTime(),
-                effectiveStart, reservation.getStatus(), reservation.getExpectedAttendees(), reservation.getCheckedInAt());
+                effectiveStart, reservation.getStatus(), reservation.getExpectedAttendees(), reservation.getCheckedInAt(), reservation.getEventTitle());
     }
 
     public record BookingRow(
@@ -102,7 +102,8 @@ public class OccupancyRepository {
             Instant effectiveStart,
             ReservationStatus status,
             int expectedAttendees,
-            Instant checkedInAt) {}
+            Instant checkedInAt,
+            String eventTitle) {}
 
     public record BuildingRow(UUID id, String name, EntityStatus status) {}
 }

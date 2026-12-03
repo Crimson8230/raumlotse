@@ -58,6 +58,7 @@ function sampleReservation(): Reservation {
     note: 'Department Sync',
     createdBy: 'Jane Doe',
     reservedFor: 'Jane Doe',
+    eventTitle: 'Statistik I, Übung',
     createdAt: '2026-09-19T10:00:00Z',
     ownedByMe: true,
   }
@@ -102,6 +103,7 @@ describe('ReservationForm', () => {
     await user.type(screen.getByLabelText(/^ende$/i), '2026-10-01T11:30')
     await user.selectOptions(screen.getByLabelText(/sitzordnung/i), SEAT_ONE_ID)
     await user.type(screen.getByLabelText(/teilnehmende/i), '30')
+    await user.type(screen.getByLabelText(/^veranstaltung/i), 'Statistik I, Übung')
 
     const reservedForInput = screen.getByLabelText(/reserviert für|reserved for/i)
     await user.clear(reservedForInput)
@@ -134,6 +136,7 @@ describe('ReservationForm', () => {
     await user.type(screen.getByLabelText(/^ende$/i), '2026-10-01T11:30')
     await user.selectOptions(screen.getByLabelText(/sitzordnung/i), SEAT_ONE_ID)
     await user.type(screen.getByLabelText(/teilnehmende/i), '30')
+    await user.type(screen.getByLabelText(/^veranstaltung/i), 'Statistik I, Übung')
 
     await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
 
@@ -202,6 +205,7 @@ describe('ReservationForm', () => {
     await user.type(screen.getByLabelText(/^ende$/i), '2026-10-01T11:30')
     await user.selectOptions(screen.getByLabelText(/sitzordnung/i), SEAT_ONE_ID)
     await user.type(screen.getByLabelText(/teilnehmende/i), '30')
+    await user.type(screen.getByLabelText(/^veranstaltung/i), 'Statistik I, Übung')
     const reservedForInput = screen.getByLabelText(/reserviert für|reserved for/i)
     await user.clear(reservedForInput)
     await user.type(reservedForInput, 'Jane Doe')
@@ -240,6 +244,7 @@ describe('ReservationForm', () => {
     await user.type(screen.getByLabelText(/^ende$/i), '2026-10-01T11:30')
     await user.selectOptions(screen.getByLabelText(/sitzordnung/i), SEAT_ONE_ID)
     await user.type(screen.getByLabelText(/teilnehmende/i), '30')
+    await user.type(screen.getByLabelText(/^veranstaltung/i), 'Statistik I, Übung')
 
     await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
 
@@ -280,6 +285,7 @@ describe('ReservationForm', () => {
     await user.type(screen.getByLabelText(/^ende$/i), '2026-10-01T11:30')
     await user.selectOptions(screen.getByLabelText(/sitzordnung/i), SEAT_ONE_ID)
     await user.type(screen.getByLabelText(/teilnehmende/i), '30')
+    await user.type(screen.getByLabelText(/^veranstaltung/i), 'Statistik I, Übung')
 
     await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
 
@@ -336,6 +342,7 @@ describe('ReservationForm', () => {
     await user.type(screen.getByLabelText(/^ende$/i), '2026-10-01T11:30')
     await user.selectOptions(screen.getByLabelText(/sitzordnung/i), SEAT_ONE_ID)
     await user.type(screen.getByLabelText(/teilnehmende/i), '4')
+    await user.type(screen.getByLabelText(/^veranstaltung/i), 'Statistik I, Übung')
     await user.click(submit)
 
     await waitFor(() => expect(reservations.createReservation).toHaveBeenCalledWith(
@@ -398,10 +405,91 @@ describe('ReservationForm fields and errors (feature 019)', () => {
     await user.type(screen.getByLabelText('Ende'), '2026-10-01T11:00')
     await user.selectOptions(screen.getByLabelText('Sitzordnung'), SEAT_ONE_ID)
     await user.type(screen.getByLabelText('Teilnehmende'), '10')
+    await user.type(screen.getByLabelText('Veranstaltung'), 'Statistik I, Übung')
     await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
 
     await waitFor(() => expect(screen.getByLabelText('Ende')).toHaveAttribute('aria-invalid', 'true'))
     expect(screen.queryByText(/endTime/)).not.toBeInTheDocument()
     expect(screen.getAllByText(/liegt außerhalb der Buchungszeiten/).length).toBeGreaterThanOrEqual(1)
+  })
+
+  describe('event title (feature 022)', () => {
+    it('offers the field "Veranstaltung" with the public hint as its accessible description', () => {
+      render(<ReservationForm room={sampleRoom()} onSaved={vi.fn()} />)
+      const field = screen.getByLabelText(/^veranstaltung/i)
+      expect(field).toBeRequired()
+      expect(field).toHaveAccessibleDescription(/öffentlich, keine Personennamen/)
+      expect(screen.getByText('öffentlich, keine Personennamen')).toBeVisible()
+    })
+
+    it('refuses an empty title with a message at the field and saves nothing', async () => {
+      const user = userEvent.setup()
+      render(<ReservationForm room={sampleRoom()} onSaved={vi.fn()} />)
+      await user.type(screen.getByLabelText(/beginn/i), '2026-10-01T10:00')
+      await user.type(screen.getByLabelText(/^ende$/i), '2026-10-01T11:30')
+      await user.selectOptions(screen.getByLabelText(/sitzordnung/i), SEAT_ONE_ID)
+      await user.type(screen.getByLabelText(/teilnehmende/i), '30')
+      await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
+
+      expect(await screen.findByText(/Veranstaltung ist ein Pflichtfeld/i)).toBeInTheDocument()
+      expect(screen.getByLabelText(/^veranstaltung/i)).toBeInvalid()
+      expect(reservations.createReservation).not.toHaveBeenCalled()
+    })
+
+    it('refuses a title of only spaces and one longer than 100 characters', async () => {
+      const user = userEvent.setup()
+      render(<ReservationForm room={sampleRoom()} onSaved={vi.fn()} />)
+      await user.type(screen.getByLabelText(/beginn/i), '2026-10-01T10:00')
+      await user.type(screen.getByLabelText(/^ende$/i), '2026-10-01T11:30')
+      await user.selectOptions(screen.getByLabelText(/sitzordnung/i), SEAT_ONE_ID)
+      await user.type(screen.getByLabelText(/teilnehmende/i), '30')
+
+      await user.type(screen.getByLabelText(/^veranstaltung/i), '   ')
+      await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
+      expect(await screen.findByText(/Veranstaltung ist ein Pflichtfeld/i)).toBeInTheDocument()
+
+      const field = screen.getByLabelText(/^veranstaltung/i)
+      await user.clear(field)
+      await user.type(field, 'a'.repeat(101))
+      await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
+      expect(await screen.findByText(/höchstens 100 Zeichen/i)).toBeInTheDocument()
+      expect(reservations.createReservation).not.toHaveBeenCalled()
+    })
+
+    it('shows a server error for the title on the title field', async () => {
+      const user = userEvent.setup()
+      reservations.createReservation.mockRejectedValue(
+        new ApiError(400, {
+          title: 'Validation Failed',
+          status: 400,
+          detail: 'Ungültige Eingabe.',
+          errors: [{ field: 'eventTitle', message: 'darf keine Steuerzeichen oder Zeilenumbrüche enthalten' }],
+        }),
+      )
+      render(<ReservationForm room={sampleRoom()} onSaved={vi.fn()} />)
+      await user.type(screen.getByLabelText(/beginn/i), '2026-10-01T10:00')
+      await user.type(screen.getByLabelText(/^ende$/i), '2026-10-01T11:30')
+      await user.selectOptions(screen.getByLabelText(/sitzordnung/i), SEAT_ONE_ID)
+      await user.type(screen.getByLabelText(/teilnehmende/i), '30')
+      await user.type(screen.getByLabelText(/^veranstaltung/i), 'Statistik I')
+      await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
+
+      await waitFor(() => expect(screen.getByLabelText(/^veranstaltung/i)).toHaveAttribute('aria-invalid', 'true'))
+    })
+
+    it('sends the trimmed title in the payload', async () => {
+      const user = userEvent.setup()
+      reservations.createReservation.mockResolvedValue(sampleReservation())
+      render(<ReservationForm room={sampleRoom()} onSaved={vi.fn()} />)
+      await user.type(screen.getByLabelText(/beginn/i), '2026-10-01T10:00')
+      await user.type(screen.getByLabelText(/^ende$/i), '2026-10-01T11:30')
+      await user.selectOptions(screen.getByLabelText(/sitzordnung/i), SEAT_ONE_ID)
+      await user.type(screen.getByLabelText(/teilnehmende/i), '30')
+      await user.type(screen.getByLabelText(/^veranstaltung/i), '  Statistik I, Übung  ')
+      await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
+
+      await waitFor(() => expect(reservations.createReservation).toHaveBeenCalled())
+      expect(reservations.createReservation.mock.calls[0][1]).toMatchObject({ eventTitle: 'Statistik I, Übung' })
+    })
   })
 })

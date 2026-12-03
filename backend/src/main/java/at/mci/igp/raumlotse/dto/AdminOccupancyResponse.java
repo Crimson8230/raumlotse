@@ -5,7 +5,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Read-only occupancy responses (feature 016). Contain no personal data of the people who booked. */
+/**
+ * Read-only occupancy responses (feature 016). Contain no personal data of the people who booked; the public event
+ * title (feature 022) is shown because it is public by decision E1.
+ */
 public final class AdminOccupancyResponse {
     private AdminOccupancyResponse() {
     }
@@ -40,7 +43,8 @@ public final class AdminOccupancyResponse {
             Instant endTime,
             int expectedAttendees,
             CheckInStatus checkInStatus,
-            Instant checkedInAt) {}
+            Instant checkedInAt,
+            String eventTitle) {}
 
     public record Forecast(
             LocalDate date,

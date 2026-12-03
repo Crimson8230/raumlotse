@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { eventTitleSchema } from '../../utils/eventTitle'
 
 export function reservationMetadataSchema(maxCapacity?: number) {
   return z.object({
@@ -16,6 +17,7 @@ export function reservationMetadataSchema(maxCapacity?: number) {
         }
       }),
     reservedFor: z.string().trim().min(1, 'Reserviert für ist ein Pflichtfeld.').max(255, 'Reserviert für darf maximal 255 Zeichen lang sein.'),
+    eventTitle: eventTitleSchema,
     note: z.string().max(2000, 'Notizen dürfen maximal 2000 Zeichen lang sein.'),
   })
 }

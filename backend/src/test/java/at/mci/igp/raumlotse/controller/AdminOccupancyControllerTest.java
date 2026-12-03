@@ -23,7 +23,7 @@ class AdminOccupancyControllerTest {
     static final OccupancyRepository.BookingRow ROW = new OccupancyRepository.BookingRow(UUID.randomUUID(),
             UUID.randomUUID(), "R1", UUID.fromString("00000000-0000-0000-0000-00000000000a"), "A", EntityStatus.ACTIVE,
             UUID.randomUUID(), "EG", Instant.parse("2026-10-13T08:00:00Z"), Instant.parse("2026-10-13T09:00:00Z"),
-            Instant.parse("2026-10-13T08:00:00Z"), at.mci.igp.raumlotse.domain.ReservationStatus.RESERVED, 4, null);
+            Instant.parse("2026-10-13T08:00:00Z"), at.mci.igp.raumlotse.domain.ReservationStatus.RESERVED, 4, null, "Statistik I, Übung");
 
     private final OccupancyRepository repository = new OccupancyRepository() {
         @Override
@@ -98,6 +98,13 @@ class AdminOccupancyControllerTest {
     void forecastRejectsMalformedDate() throws Exception {
         mvc.perform(get("/api/admin/occupancy/forecast").param("date", "2026-13-01"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bookingEntriesCarryThePublicEventTitle() throws Exception {
+        String body = mvc.perform(get("/api/admin/occupancy/forecast?date=2026-10-13")).andReturn().getResponse()
+                .getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(body).contains("\"eventTitle\":\"Statistik I, Übung\"");
     }
 
     @Test

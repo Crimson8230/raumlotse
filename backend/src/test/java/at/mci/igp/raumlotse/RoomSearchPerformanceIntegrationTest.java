@@ -108,7 +108,7 @@ class RoomSearchPerformanceIntegrationTest extends AbstractIntegrationTest {
             Room room = rooms.get(i * (ROOMS / RESERVATIONS));
             TestActors.create(jdbc, reservationService, room.getId(), new ReservationCreateRequest(
                     windowStart.plus(i % 8, ChronoUnit.HOURS), windowStart.plus(i % 8 + 1, ChronoUnit.HOURS),
-                    room.getSeatingArrangements().get(0).getId(), 10, List.of(), null, "Perf"));
+                    room.getSeatingArrangements().get(0).getId(), 10, List.of(), null, "Perf", "Testveranstaltung"));
         }
         seedRecentBookings(rooms);
         seedFavorites(rooms);

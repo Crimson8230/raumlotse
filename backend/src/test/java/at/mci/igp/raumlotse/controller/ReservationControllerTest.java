@@ -90,7 +90,7 @@ class ReservationControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
                                     {"startTime":"%s","endTime":"%s","seatingArrangementId":"%s",
-                                     "expectedAttendees":4,"reservedFor":"Team"%s}
+                                     "expectedAttendees":4,"reservedFor":"Team","eventTitle":"Testveranstaltung"%s}
                                     """.formatted(start, end, layoutId, notificationProperty)))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.emailNotification").doesNotExist());
@@ -139,8 +139,9 @@ class ReservationControllerTest {
                                   "endTime": "%s",
                                   "seatingArrangementId": "%s",
                                   "expectedAttendees": 25,
-                                  "reservedFor": "Projektgruppe Web"
-                                }
+                                  "reservedFor": "Projektgruppe Web",
+                                  "eventTitle": "Testveranstaltung"
+                                  }
                                 """.formatted(start, end, layoutId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(reservationId.toString()))
@@ -167,8 +168,9 @@ class ReservationControllerTest {
                                   "endTime": "%s",
                                   "seatingArrangementId": "%s",
                                   "expectedAttendees": 25,
-                                  "reservedFor": "   "
-                                }
+                                  "reservedFor": "   ",
+                                  "eventTitle": "Testveranstaltung"
+                                  }
                                 """.formatted(start, end, layoutId)))
                 .andExpect(status().isBadRequest());
     }
@@ -188,8 +190,9 @@ class ReservationControllerTest {
                                   "endTime": "%s",
                                   "seatingArrangementId": "%s",
                                   "expectedAttendees": 25,
-                                  "reservedFor": "Projektgruppe Web"
-                                }
+                                  "reservedFor": "Projektgruppe Web",
+                                  "eventTitle": "Testveranstaltung"
+                                  }
                                 """.formatted(start, end, layoutId)))
                 .andExpect(status().isUnauthorized());
     }
@@ -228,8 +231,9 @@ class ReservationControllerTest {
                                   "expectedAttendees": 25,
                                   "additionalEquipmentTypeIds": [],
                                   "note": "Quarterly Planning",
-                                  "reservedFor": "Jane Doe"
-                                }
+                                  "reservedFor": "Jane Doe",
+                                  "eventTitle": "Testveranstaltung"
+                                  }
                                 """.formatted(start, end, layoutId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(reservationId.toString()))
@@ -255,8 +259,9 @@ class ReservationControllerTest {
                                   "endTime": "%s",
                                   "seatingArrangementId": "%s",
                                   "expectedAttendees": 0,
-                                  "reservedFor": "Jane Doe"
-                                }
+                                  "reservedFor": "Jane Doe",
+                                  "eventTitle": "Testveranstaltung"
+                                  }
                                 """.formatted(start, end, layoutId)))
                 .andExpect(status().isBadRequest());
     }
@@ -279,8 +284,9 @@ class ReservationControllerTest {
                                   "endTime": "%s",
                                   "seatingArrangementId": "%s",
                                   "expectedAttendees": 25,
-                                  "reservedFor": "Jane Doe"
-                                }
+                                  "reservedFor": "Jane Doe",
+                                  "eventTitle": "Testveranstaltung"
+                                  }
                                 """.formatted(start, end, layoutId)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Terminkonflikt: Der Raum ist in diesem Zeitraum bereits reserviert."));
@@ -304,8 +310,9 @@ class ReservationControllerTest {
                                   "endTime": "%s",
                                   "seatingArrangementId": "%s",
                                   "expectedAttendees": 25,
-                                  "reservedFor": "Jane Doe"
-                                }
+                                  "reservedFor": "Jane Doe",
+                                  "eventTitle": "Testveranstaltung"
+                                  }
                                 """.formatted(start, end, layoutId)))
                 .andExpect(status().isNotFound());
     }
@@ -345,8 +352,9 @@ class ReservationControllerTest {
                                   "seatingArrangementId": "%s",
                                   "expectedAttendees": 25,
                                   "additionalEquipmentTypeIds": ["%s"],
-                                  "reservedFor": "Jane Doe"
-                                }
+                                  "reservedFor": "Jane Doe",
+                                  "eventTitle": "Testveranstaltung"
+                                  }
                                 """.formatted(start, end, layoutId, eqId)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Ausstattungstyp 'Old Cam' ist deaktiviert und kann nicht reserviert werden."));

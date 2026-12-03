@@ -13,6 +13,8 @@ export interface BookingEntry {
   expectedAttendees: number
   checkInStatus: CheckInStatus
   checkedInAt: string | null
+  /** Public event title (feature 022); absent for bookings created before the feature. */
+  eventTitle?: string | null
 }
 
 export interface BuildingOccupancy {

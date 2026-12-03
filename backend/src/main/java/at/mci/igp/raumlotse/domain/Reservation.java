@@ -57,6 +57,10 @@ public class Reservation {
     @Column(name = "reserved_for", nullable = false)
     private String reservedFor;
 
+    /** Public event title (feature 022); null only for reservations created before the feature. */
+    @Column(name = "event_title", length = 100)
+    private String eventTitle;
+
     @Column(name = "created_by", nullable = false)
     private String createdBy;
 
@@ -151,6 +155,14 @@ public class Reservation {
 
     public void setExpectedAttendees(int expectedAttendees) {
         this.expectedAttendees = expectedAttendees;
+    }
+
+    public String getEventTitle() {
+        return eventTitle;
+    }
+
+    public void setEventTitle(String eventTitle) {
+        this.eventTitle = eventTitle;
     }
 
     public String getNote() {

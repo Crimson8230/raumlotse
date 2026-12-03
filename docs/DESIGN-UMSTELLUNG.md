@@ -48,8 +48,8 @@ Noch offen:
 | Veranstaltungstitel (Studierende, Türschild, Etagenanzeige, Buchungsformular „Veranstaltung“) | Feld und öffentliche Anzeige | **Spec-Änderung** (widerspricht Annahme A3 aus Feature 013: Fremde sehen nur Zeitfenster; **entschieden: E1, öffentlich**), neues Feld an `Reservation`, Redaktionsregel, Formularfeld mit Hinweis „öffentlich, keine Personennamen“ |
 | Stockwerk-Reihenfolge | Positionsfeld pro Stockwerk | neue Spalte + Migration, Verschiebe-Endpunkt, Sortierung überall |
 | Haus-/Stockwerk-Editor | nur Katalog-Komponente | Master-Detail im Frontend (Aufzug und `groundFloor` gibt es bereits) |
-| Etagenanzeige, Türschild | Etagenanzeige und Einmalcode-Anmeldung (aus Spec 012 verschoben), Richtung/Entfernung/Laufzeit. Das Türschild-Display existiert (`/rooms/:roomId/display`, Feature 005) und muss nur umgestellt werden. | eigene Features; Entfernungen aus Kartendaten (012, gemergt) oder manueller Pflege |
-| Studierenden-Suche nach Veranstaltung | Suche über den Titel | hängt am Veranstaltungstitel |
+| Etagenanzeige, Türschild | Etagenanzeige und Einmalcode-Anmeldung (aus Spec 012 verschoben), Richtung/Entfernung/Laufzeit. Das Türschild-Display existiert (`/rooms/:roomId/display`, Feature 005) und muss nur umgestellt werden. Der Veranstaltungstitel auf dem Türschild kommt mit Feature 022; das optische Redesign des Schilds bleibt ein späteres Feature (Entscheidung 2026-10-14). | eigene Features; Entfernungen aus Kartendaten (012, gemergt) oder manueller Pflege |
+| Studierenden-Suche nach Veranstaltung | Suche über den Titel | hängt am Veranstaltungstitel; eigenes Feature nach 022 (Entscheidung 2026-10-14: nicht Teil von 022) |
 
 ## 5. Offene Entwurfs- und Barrierefreiheits-Punkte (aus dem Review)
 
@@ -68,7 +68,7 @@ Zum Stand: Der Review zu WCAG 2.2 wurde teilweise umgesetzt (A1–A10, C1, B3, B
 Entschieden am 2026-10-14:
 
 1. **Rollen (E2): Buchen nur für Lehrende.** Das Design trennt Studierende (ansehen) und Lehrende (buchen). Bisher darf im Backend jeder angemeldete Nutzer buchen (Annahme A1/A9 in Feature 013). Es braucht daher eine eigene Spec, die Buchen auf Lehrende beschränkt. Zu klären bleibt, wie `ADMIN` und die Rollen aus Feature 015 dazu passen und welche Rolle Lehrende technisch sind.
-2. **Veranstaltungstitel (E1): öffentlich.** Fremde sehen künftig den Titel zusätzlich zum Zeitfenster. Das hebt Annahme A3 aus Feature 013 auf und braucht eine Spec-Änderung samt Redaktionsregel. Das Buchungsformular erhält den Hinweis „öffentlich, keine Personennamen“.
+2. **Veranstaltungstitel (E1): öffentlich.** Fremde sehen künftig den Titel zusätzlich zum Zeitfenster. Umsetzung als Feature 022: Pflichtfeld bei neuen und bearbeiteten Buchungen (Altdaten leer, kein Default), Moderation über das Recht `OTHER_RESERVATION_MANAGE` (ersetzen, nicht leeren), Titel auch bei abgesagten/verfallenen Reservierungen in Historie und Verwaltung, Anzeige auf dem Türschild; Suche und Schild-Redesign später. Das hebt Annahme A3 aus Feature 013 auf und braucht eine Spec-Änderung samt Redaktionsregel. Das Buchungsformular erhält den Hinweis „öffentlich, keine Personennamen“. **Umgesetzt mit Feature 022** (`specs/022-public-event-title`).
 3. **Ausstattungsnamen (E3): neue Migration.** „Projector“ und „Whiteboard“ stammen aus `V3__create_equipment_type_tables.sql` und sind englisch. `V3` wird nicht geändert, die Umbenennung erfolgt in einer neuen Migration.
 
 Noch offen:

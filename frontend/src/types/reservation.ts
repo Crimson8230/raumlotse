@@ -30,6 +30,11 @@ export interface Reservation {
   note?: string | null
   createdBy: string | null
   reservedFor: string | null
+  /**
+   * Public event title (feature 022). Present in redacted entries of other users while the booking occupies the
+   * room; absent for bookings created before the feature and for cancelled/expired entries of other users.
+   */
+  eventTitle?: string | null
   createdAt: string | null
   ownedByMe: boolean
 }
@@ -40,6 +45,7 @@ export interface ReservationCreatePayload {
   seatingArrangementId: string
   expectedAttendees: number
   reservedFor: string
+  eventTitle: string
   emailNotification: boolean
   additionalEquipmentTypeIds?: string[]
   note?: string
@@ -50,4 +56,5 @@ export interface ReservationUpdatePayload {
   expectedAttendees?: number
   note?: string
   reservedFor?: string
+  eventTitle?: string
 }

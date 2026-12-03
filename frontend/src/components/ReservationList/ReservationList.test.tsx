@@ -46,6 +46,7 @@ function sampleReservation(overrides: Partial<Reservation> = {}): Reservation {
     note: 'Initial note',
     createdBy: 'Prof. Smith',
     reservedFor: 'Team Alpha',
+    eventTitle: 'Statistik I, Übung',
     createdAt: '2026-09-19T10:00:00Z',
     ownedByMe: true,
     ...overrides,
@@ -211,6 +212,7 @@ describe('ReservationList', () => {
         expectedAttendees: 30,
         note: 'Updated note',
         reservedFor: 'Neues Team',
+        eventTitle: 'Statistik I, Übung',
       })
     })
   })
@@ -247,6 +249,84 @@ describe('ReservationList', () => {
 
     expect(await screen.findByText(/ganze zahl/i)).toBeInTheDocument()
     expect(reservations.updateReservationMetadata).not.toHaveBeenCalled()
+  })
+
+  describe('event title (feature 022)', () => {
+    it('shows the event title of a booking', async () => {
+      reservations.listRoomReservations.mockResolvedValue([sampleReservation({ eventTitle: 'Statistik I, Übung' })])
+      render(<ReservationList room={sampleRoom()} />)
+      expect(await screen.findByText('Statistik I, Übung')).toBeInTheDocument()
+    })
+
+    it('shows the title of somebody else\'s occupancy entry next to "Belegt" and no label without a title', async () => {
+      const foreign = sampleReservation({
+        id: 'res-foreign', ownedByMe: false, seatingArrangement: null, expectedAttendees: null, additionalEquipment: [],
+        note: null, createdBy: null, reservedFor: null, createdAt: null, eventTitle: 'Gastvortrag Nachhaltigkeit',
+      })
+      const old = { ...foreign, id: 'res-old', eventTitle: null }
+      reservations.listRoomReservations.mockResolvedValue([foreign, old])
+      render(<ReservationList room={sampleRoom()} />)
+      expect(await screen.findByText('Gastvortrag Nachhaltigkeit')).toBeInTheDocument()
+      expect(screen.getAllByText('Belegt')).toHaveLength(2)
+      expect(screen.queryByText(/Veranstaltung:/)).not.toBeInTheDocument()
+    })
+
+    it('renders markup in a title as plain text', async () => {
+      reservations.listRoomReservations.mockResolvedValue([sampleReservation({ eventTitle: '<b>fett</b>' })])
+      render(<ReservationList room={sampleRoom()} />)
+      expect(await screen.findByText('<b>fett</b>')).toBeInTheDocument()
+    })
+
+    it('edits the title with the public hint and sends it', async () => {
+      const user = userEvent.setup()
+      const res = sampleReservation()
+      reservations.listRoomReservations.mockResolvedValue([res])
+      reservations.updateReservationMetadata.mockResolvedValue(res)
+      render(<ReservationList room={sampleRoom()} />)
+
+      await user.click(await screen.findByRole('button', { name: /bearbeiten/i }))
+      const field = screen.getByLabelText(/^veranstaltung$/i)
+      expect(field).toHaveValue('Statistik I, Übung')
+      expect(field).toHaveAccessibleDescription(/öffentlich, keine Personennamen/)
+      await user.clear(field)
+      await user.type(field, '  Statistik II  ')
+      await user.click(screen.getByRole('button', { name: /speichern/i }))
+
+      await waitFor(() => expect(reservations.updateReservationMetadata).toHaveBeenCalled())
+      expect(reservations.updateReservationMetadata.mock.calls[0][1]).toMatchObject({ eventTitle: 'Statistik II' })
+    })
+
+    it('refuses to clear the title when editing', async () => {
+      const user = userEvent.setup()
+      reservations.listRoomReservations.mockResolvedValue([sampleReservation()])
+      render(<ReservationList room={sampleRoom()} />)
+
+      await user.click(await screen.findByRole('button', { name: /bearbeiten/i }))
+      await user.clear(screen.getByLabelText(/^veranstaltung$/i))
+      await user.click(screen.getByRole('button', { name: /speichern/i }))
+
+      expect(await screen.findByText(/Veranstaltung ist ein Pflichtfeld/i)).toBeInTheDocument()
+      expect(reservations.updateReservationMetadata).not.toHaveBeenCalled()
+    })
+
+    it('opens an old booking without title with an empty field and blocks saving until one is entered', async () => {
+      const user = userEvent.setup()
+      const old = sampleReservation({ eventTitle: null })
+      reservations.listRoomReservations.mockResolvedValue([old])
+      reservations.updateReservationMetadata.mockResolvedValue(old)
+      render(<ReservationList room={sampleRoom()} />)
+
+      await user.click(await screen.findByRole('button', { name: /bearbeiten/i }))
+      const field = screen.getByLabelText(/^veranstaltung$/i)
+      expect(field).toHaveValue('')
+      await user.click(screen.getByRole('button', { name: /speichern/i }))
+      expect(await screen.findByText(/Veranstaltung ist ein Pflichtfeld/i)).toBeInTheDocument()
+      expect(reservations.updateReservationMetadata).not.toHaveBeenCalled()
+
+      await user.type(field, 'Nachgetragen')
+      await user.click(screen.getByRole('button', { name: /speichern/i }))
+      await waitFor(() => expect(reservations.updateReservationMetadata).toHaveBeenCalled())
+    })
   })
 
   describe('ownership (feature 013)', () => {

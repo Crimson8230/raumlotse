@@ -76,7 +76,7 @@ class ReservationCreationIntegrationTest extends AbstractIntegrationTest {
         Instant end = start.plus(2, ChronoUnit.HOURS);
 
         ReservationCreateRequest request1 = new ReservationCreateRequest(
-                start, end, arrangementId, 30, List.of(), "Design Review", "Alice");
+                start, end, arrangementId, 30, List.of(), "Design Review", "Alice", "Testveranstaltung");
 
         ReservationResponse response1 = reservationService.createReservation(room.getId(), request1, TestActors.registered(jdbc, request1));
 
@@ -89,7 +89,7 @@ class ReservationCreationIntegrationTest extends AbstractIntegrationTest {
         Instant overlapStart = start.plus(1, ChronoUnit.HOURS);
         Instant overlapEnd = overlapStart.plus(2, ChronoUnit.HOURS);
         ReservationCreateRequest request2 = new ReservationCreateRequest(
-                overlapStart, overlapEnd, arrangementId, 20, List.of(), "Conflict attempt", "Bob");
+                overlapStart, overlapEnd, arrangementId, 20, List.of(), "Conflict attempt", "Bob", "Testveranstaltung");
 
         assertThatThrownBy(() -> reservationService.createReservation(room.getId(), request2, TestActors.registered(jdbc, request2)))
                 .isInstanceOf(ConflictException.class)
@@ -110,7 +110,7 @@ class ReservationCreationIntegrationTest extends AbstractIntegrationTest {
         Instant end = start.plus(2, ChronoUnit.HOURS);
 
         ReservationCreateRequest request = new ReservationCreateRequest(
-                start, end, arrangementId, 15, List.of(), "Team Sync", "Web Team");
+                start, end, arrangementId, 15, List.of(), "Team Sync", "Web Team", "Testveranstaltung");
 
         ReservationResponse response = reservationService.createReservation(
                 room.getId(), request, new AuthenticatedUser(userId, "Verified owner"));
@@ -141,7 +141,7 @@ class ReservationCreationIntegrationTest extends AbstractIntegrationTest {
             try {
                 latch.await();
                 TestActors.create(jdbc, reservationService, room.getId(), new ReservationCreateRequest(
-                        start, end, arrangementId, 25, List.of(), null, "User A"));
+                        start, end, arrangementId, 25, List.of(), null, "User A", "Testveranstaltung"));
                 successCount.incrementAndGet();
             } catch (ConflictException e) {
                 conflictCount.incrementAndGet();
@@ -154,7 +154,7 @@ class ReservationCreationIntegrationTest extends AbstractIntegrationTest {
             try {
                 latch.await();
                 TestActors.create(jdbc, reservationService, room.getId(), new ReservationCreateRequest(
-                        start, end, arrangementId, 25, List.of(), null, "User B"));
+                        start, end, arrangementId, 25, List.of(), null, "User B", "Testveranstaltung"));
                 successCount.incrementAndGet();
             } catch (ConflictException e) {
                 conflictCount.incrementAndGet();

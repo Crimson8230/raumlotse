@@ -38,7 +38,7 @@ class ReservationOwnershipIntegrationTest extends MapIntegrationSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"startTime":"%s","endTime":"%s","seatingArrangementId":"%s",
-                                 "expectedAttendees":5,"reservedFor":"Gast","note":"private note"}
+                                 "expectedAttendees":5,"reservedFor":"Gast","note":"private note","eventTitle":"Testveranstaltung"}
                                 """.formatted(start, start.plus(1, ChronoUnit.HOURS), arrangement)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.ownedByMe").value(true))

@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info:
+  title: Reservations API — delta for Feature 022 (public event title)
+  version: 1.1.0
+  description: >
+    Additive changes to the reservation endpoints of feature 004/013. Only the differences are listed;
+    everything else is unchanged. The field is public by decision E1 (2026-10-14).
+paths:
+  /api/rooms/{roomId}/reservations:
+    post:
+      summary: Create a reservation (eventTitle now required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationCreateRequest'
+      responses:
+        '201':
+          description: Created; response contains eventTitle.
+        '400':
+          description: >
+            Validation error with a field error for `eventTitle` when missing, blank after trimming, longer
+            than 100 characters or containing control characters.
+    get:
+      summary: List reservations of a room
+      description: >
+        Entries of other users are redacted as before; they now also carry `eventTitle` while the reservation
+        occupies the room (status RESERVED, ACTIVE or COMPLETED). For CANCELLED and EXPIRED entries of other
+        users `eventTitle` is null.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReservationResponse'
+  /api/reservations/{reservationId}:
+    patch:
+      summary: Edit reservation data
+      description: >
+        `eventTitle` may be omitted if the reservation already has a title (kept). If the stored title is null
+        (reservation created before feature 022) the request MUST contain one, otherwise 400 on `eventTitle`.
+        A title cannot be cleared. Moderators (OTHER_RESERVATION_MANAGE) may replace the title of any reservation.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationUpdateRequest'
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Validation error on `eventTitle` (see create).
+        '404':
+          description: Not found or not manageable (unchanged behaviour).
+  /api/admin/occupancy:
+    get:
+      summary: Occupancy snapshot / forecast (feature 016)
+      description: Each booking entry gains `eventTitle` (nullable).
+components:
+  schemas:
+    EventTitle:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: Plain text, trimmed, no control characters. Public to signed-in users and on the door sign.
+      example: Statistik I, Übung
+    ReservationCreateRequest:
+      type: object
+      required: [startTime, endTime, seatingArrangementId, expectedAttendees, reservedFor, eventTitle]
+      properties:
+        eventTitle:
+          $ref: '#/components/schemas/EventTitle'
+    ReservationUpdateRequest:
+      type: object
+      properties:
+        eventTitle:
+          $ref: '#/components/schemas/EventTitle'
+    ReservationResponse:
+      type: object
+      properties:
+        eventTitle:
+          type: string
+          nullable: true
+          maxLength: 100

@@ -79,7 +79,7 @@ class AdminOccupancyPerformanceIntegrationTest extends AbstractIntegrationTest {
                 Instant start = firstSlot.plus(i, ChronoUnit.DAYS);
                 bookingIds.add(TestActors.create(jdbc, reservationService, room.getId(), new ReservationCreateRequest(
                         start, start.plus(1, ChronoUnit.HOURS), room.getSeatingArrangements().get(0).getId(),
-                        10, List.of(), null, "Perf")).id());
+                        10, List.of(), null, "Perf", "Testveranstaltung")).id());
             }
         }
         // Several bookings per room may overlap here; only the creation path checks overlaps, and the aggregation

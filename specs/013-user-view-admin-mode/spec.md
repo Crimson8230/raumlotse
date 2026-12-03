@@ -82,7 +82,7 @@ As a user who made a booking, I want to be the only one (besides administrators)
 1. **Given** a reservation created by user A, **When** user B (not an administrator) tries to view its details, edit it, check in, complete, expire or cancel it, **Then** the request is refused and the reservation is unchanged; the response does not reveal more about the reservation than a non-existing one would.
 2. **Given** a reservation created by user A, **When** user A performs an action that is allowed by the reservation's current status, **Then** it succeeds as before.
 3. **Given** a reservation created by user A, **When** an administrator cancels it, **Then** it succeeds. [Assumption A2]
-4. **Given** any signed-in user, **When** the user views a room's schedule, **Then** the user sees which time slots are occupied (so booking is possible) but not personal details of other users' bookings (booked-for person, note, creator). [Assumption A3]
+4. **Given** any signed-in user, **When** the user views a room's schedule, **Then** the user sees which time slots are occupied (so booking is possible) but not personal details of other users' bookings (booked-for person, note, creator). [Assumption A3] *(Since feature 022 they additionally see the public event title; still no personal details.)*
 5. **Given** a user with upcoming bookings, **When** the user opens "my upcoming reservations", **Then** all and only the user's own upcoming bookings are listed. (Today this list does not reliably show the user's own bookings; this must be corrected as part of ownership.)
 6. **Given** a user whose display name changes or two users with the same display name, **When** ownership is checked, **Then** ownership follows the user's identity, never the display name.
 
@@ -188,7 +188,7 @@ As a user, I want page addresses ("routes") that clearly separate the user view 
 
 - **A1**: All roles (administrator, university staff, student, lecturer, viewer) may use the user view and book rooms; a finer role-based restriction of booking is out of scope for this feature (all existing accounts currently hold at least the viewer role, so restricting booking would lock them out).
 - **A2**: Administrators may manage (including cancel) any reservation; this is intended as an organizational override, not a regular workflow.
-- **A3**: Other users need to see occupancy to book sensibly, but not personal details; the room status display shows only occupied/free and the time window.
+- **A3**: Other users need to see occupancy to book sensibly, but not personal details; the room status display shows only occupied/free and the time window. *(Updated by feature 022, decision E1: other users also see the public event title of a booking that occupies the room; booked-for person, note and creator stay private.)*
 - **A4**: Legacy reservations without creator identity are rare/test data and are managed by administrators only.
 - **A5**: Administrators gain no extra device-control rights; they are bound by the same ownership rule as everyone else.
 - **A6** (confirmed in clarification session 2026-10-06): Administration mode is a convenience and safety feature for the interface; the administrator role remains the source of truth for permission (a request by an administrator is permitted even if the switch is off, as the mode only controls visibility).

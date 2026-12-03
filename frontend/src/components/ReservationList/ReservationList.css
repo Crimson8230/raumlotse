@@ -22,6 +22,14 @@
   gap: 0.5rem;
 }
 
+.reservation-event-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .reservation-time {
   font-weight: bold;
 }

@@ -71,7 +71,7 @@ class AdminOccupancyServiceTest {
         String floorName = room.equals(ROOM_2) ? "1. OG" : "EG";
         Instant checkedIn = status == ReservationStatus.ACTIVE ? start : null;
         return new BookingRow(UUID.randomUUID(), room, roomName, building, building.equals(BUILDING_A) ? "A" : "B",
-                EntityStatus.ACTIVE, floor, floorName, start, end, start, status, attendees, checkedIn);
+                EntityStatus.ACTIVE, floor, floorName, start, end, start, status, attendees, checkedIn, "Statistik I, Übung");
     }
 
     static BookingRow active(UUID room, int attendees) {
@@ -84,6 +84,15 @@ class AdminOccupancyServiceTest {
 
     static AdminOccupancyService service(FakeRepository repository, Instant now) {
         return new AdminOccupancyService(repository, Clock.fixed(now, ZoneOffset.UTC));
+    }
+
+    @Test
+    void runningBookingsCarryTheEventTitleOfTheReservation() {
+        FakeRepository repository = new FakeRepository();
+        repository.covering.add(active(ROOM_1, 8));
+        AdminOccupancyResponse.Snapshot snapshot = service(repository, NOW).snapshot(null);
+        assertThat(snapshot.runningBookings()).extracting(AdminOccupancyResponse.BookingEntry::eventTitle)
+                .containsExactly("Statistik I, Übung");
     }
 
     @Test
@@ -319,7 +328,7 @@ class AdminOccupancyServiceTest {
         repository.buildings.add(new BuildingRow(UUID.randomUUID(), "D", EntityStatus.DEACTIVATED));
         repository.overlapping.add(new BookingRow(UUID.randomUUID(), UUID.randomUUID(), "C1", BUILDING_C, "C",
                 EntityStatus.DEACTIVATED, UUID.randomUUID(), "EG", local(DAY, 8, 0), local(DAY, 9, 0),
-                local(DAY, 8, 0), ReservationStatus.RESERVED, 2, null));
+                local(DAY, 8, 0), ReservationStatus.RESERVED, 2, null, null));
 
         AdminOccupancyResponse.Forecast forecast = service(repository, NOW).forecast(DAY, null);
 
@@ -383,7 +392,7 @@ class AdminOccupancyServiceTest {
         repository.covering.addAll(List.of(active(ROOM_1, 8), active(ROOM_3, 4), active(ROOM_3, 2), reserved(ROOM_2, 9)));
         repository.covering.add(new BookingRow(UUID.randomUUID(), UUID.randomUUID(), "C1", BUILDING_C, "C",
                 EntityStatus.DEACTIVATED, UUID.randomUUID(), "EG", NOW.minusSeconds(600), NOW.plusSeconds(600),
-                NOW.minusSeconds(600), ReservationStatus.ACTIVE, 3, NOW.minusSeconds(600)));
+                NOW.minusSeconds(600), ReservationStatus.ACTIVE, 3, NOW.minusSeconds(600), null));
 
         AdminOccupancyResponse.Snapshot snapshot = service(repository, NOW).snapshot(null);
 

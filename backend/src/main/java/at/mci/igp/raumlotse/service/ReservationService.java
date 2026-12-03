@@ -112,6 +112,7 @@ public class ReservationService {
         if (request.reservedFor().trim().length() > 255) {
             throw new IllegalArgumentException("Die Person („reservedFor“) darf höchstens 255 Zeichen lang sein.");
         }
+        String eventTitle = normalizedEventTitle(request.eventTitle());
         if (request.startTime() == null || request.endTime() == null) {
             throw new IllegalArgumentException("Beginn und Ende sind erforderlich.");
         }
@@ -167,6 +168,7 @@ public class ReservationService {
         reservation.setCreatedBy(effectiveCreatedBy);
         reservation.setCreatedByUserId(user.userId());
         reservation.setReservedFor(request.reservedFor().trim());
+        reservation.setEventTitle(eventTitle);
 
         if (request.additionalEquipmentTypeIds() != null && !request.additionalEquipmentTypeIds().isEmpty()) {
             List<EquipmentType> additionalEquipment = resolveAdditionalEquipment(room, request.additionalEquipmentTypeIds());
@@ -230,6 +232,14 @@ public class ReservationService {
         if (reservation.getStatus() != ReservationStatus.RESERVED) {
             throw new ConflictException("Nur reservierte Buchungen können bearbeitet werden.");
         }
+        // Feature 022: a title is required to edit reservation data; an omitted one keeps the stored title, and a
+        // reservation from before the feature (no stored title) needs one. Checked before anything is changed.
+        String newEventTitle = null;
+        if (request.eventTitle() != null) {
+            newEventTitle = normalizedEventTitle(request.eventTitle());
+        } else if (reservation.getEventTitle() == null) {
+            throw new IllegalArgumentException(EVENT_TITLE_REQUIRED);
+        }
         if (request.expectedAttendees() != null) {
             if (request.expectedAttendees() < 1) {
                 throw new IllegalArgumentException("Die Teilnehmerzahl muss eine ganze Zahl ab 1 sein.");
@@ -251,8 +261,31 @@ public class ReservationService {
             }
             reservation.setReservedFor(trimmed);
         }
+        if (newEventTitle != null) {
+            reservation.setEventTitle(newEventTitle);
+        }
         Reservation saved = reservationRepository.save(reservation);
         return accessPolicy.view(saved, actor);
+    }
+
+    private static final String EVENT_TITLE_REQUIRED = "Die Veranstaltung („eventTitle“) darf nicht leer sein.";
+    private static final int EVENT_TITLE_MAX_LENGTH = 100;
+
+    /** Trims the public event title and refuses missing, blank, too long or multi-line titles (feature 022). */
+    static String normalizedEventTitle(String raw) {
+        String title = raw == null ? "" : raw.trim();
+        if (title.isEmpty()) {
+            throw new IllegalArgumentException(EVENT_TITLE_REQUIRED);
+        }
+        if (title.length() > EVENT_TITLE_MAX_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Die Veranstaltung („eventTitle“) darf höchstens " + EVENT_TITLE_MAX_LENGTH + " Zeichen lang sein.");
+        }
+        if (title.codePoints().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException(
+                    "Die Veranstaltung („eventTitle“) darf keine Steuerzeichen oder Zeilenumbrüche enthalten.");
+        }
+        return title;
     }
 
     public ReservationResponse activateReservation(UUID reservationId, Actor actor) {

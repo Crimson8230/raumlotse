@@ -57,7 +57,7 @@ class ReservationOccupancyIntegrationTest extends AbstractIntegrationTest {
                 List.of(new SeatingArrangementRequest("Theater", 20)), List.of()));
         ten = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.DAYS).plus(10, ChronoUnit.HOURS);
         reservation = TestActors.create(jdbc, reservationService, room.getId(), new ReservationCreateRequest(
-                ten, at(12, 0), room.getSeatingArrangements().get(0).getId(), 10, List.of(), null, "Test"));
+                ten, at(12, 0), room.getSeatingArrangements().get(0).getId(), 10, List.of(), null, "Test", "Testveranstaltung"));
     }
 
     private Instant at(int hour, int minute) {

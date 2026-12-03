@@ -276,4 +276,75 @@ describe('RoomDisplay smoke test', () => {
 
     expect(screen.queryByText('Zum Einchecken scannen')).not.toBeInTheDocument()
   })
+
+  describe('event title (feature 022)', () => {
+    const redacted = (): Reservation => ({
+      ...reservationFixture(), seatingArrangement: null, expectedAttendees: null, note: null, createdBy: null,
+      reservedFor: null, createdAt: null, ownedByMe: false,
+    })
+
+    it('shows the title of the current reservation as plain text, also for a redacted entry', () => {
+      render(
+        <RoomDisplay
+          roomName="Room 101"
+          currentDateTime={new Date(2026, 8, 20, 10, 0)}
+          reservation={{ ...redacted(), eventTitle: 'Statistik I, Übung' }}
+          state="reservation"
+          status="OCCUPIED"
+          nextReservation={null}
+        />,
+      )
+
+      expect(screen.getByText('Statistik I, Übung')).toBeInTheDocument()
+      expect(screen.queryByText(/Gebucht von|Reserviert für/)).not.toBeInTheDocument()
+    })
+
+    it('shows the title of the next reservation in its line', () => {
+      render(
+        <RoomDisplay
+          roomName="Room 101"
+          currentDateTime={new Date(2026, 8, 20, 10, 0)}
+          reservation={null}
+          state="no-reservation"
+          status="AVAILABLE"
+          nextReservation={{ ...redacted(), status: 'RESERVED', eventTitle: 'Sprechstunde Bachelorarbeiten' }}
+        />,
+      )
+
+      expect(within(screen.getByTestId('room-display-next-reservation-line')).getByText('Sprechstunde Bachelorarbeiten'))
+        .toBeInTheDocument()
+    })
+
+    it('wraps a very long title and shows markup literally', () => {
+      const long = 'Vorlesung '.repeat(9).trim()
+      render(
+        <RoomDisplay
+          roomName="Room 101"
+          currentDateTime={new Date(2026, 8, 20, 10, 0)}
+          reservation={{ ...reservationFixture(), eventTitle: long }}
+          state="reservation"
+          status="OCCUPIED"
+          nextReservation={{ ...redacted(), eventTitle: '<b>x</b>' }}
+        />,
+      )
+
+      expect(screen.getByText(long)).toHaveClass('room-display-event-title')
+      expect(screen.getByText('<b>x</b>')).toBeInTheDocument()
+    })
+
+    it('looks as before for a reservation without a title', () => {
+      render(
+        <RoomDisplay
+          roomName="Room 101"
+          currentDateTime={new Date(2026, 8, 20, 10, 0)}
+          reservation={reservationFixture()}
+          state="reservation"
+          status="OCCUPIED"
+          nextReservation={null}
+        />,
+      )
+
+      expect(document.querySelector('.room-display-event-title')).toBeNull()
+    })
+  })
 })

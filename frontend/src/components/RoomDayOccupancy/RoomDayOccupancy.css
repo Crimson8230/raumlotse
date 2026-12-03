@@ -6,6 +6,12 @@
 
 .room-day__line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+.room-day__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
