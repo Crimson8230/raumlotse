@@ -13,8 +13,16 @@ export function reasonText(reason: DirectionsReason): string {
   return REASONS[reason]
 }
 
-function meters(value: number | null | undefined): string {
-  return `${(value ?? 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} m`
+/** Whole meters; a distance above zero never shows as "0 m". */
+export function meters(value: number | null | undefined): string {
+  const v = value ?? 0
+  const rounded = v > 0 ? Math.max(1, Math.round(v)) : 0
+  return `${rounded.toLocaleString('de-DE')} m`
+}
+
+/** First step of every route. */
+export function enterBuildingText(buildingName: string): string {
+  return `${buildingName} betreten`
 }
 
 const SIDE = { LEFT: 'links', RIGHT: 'rechts' } as const

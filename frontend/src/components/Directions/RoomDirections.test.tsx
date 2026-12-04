@@ -28,14 +28,15 @@ beforeEach(() => vi.resetAllMocks())
 describe('RoomDirections', () => {
   it('shows ordered steps with total distance and time', async () => {
     directions.getRoomDirections.mockResolvedValue(available)
-    render(<RoomDirections roomId="r1" />)
+    render(<RoomDirections roomId="r1" buildingName="Haus A" />)
 
     expect(await screen.findByRole('heading', { name: 'Wegbeschreibung' })).toBeInTheDocument()
     const items = within(await screen.findByRole('list')).getAllByRole('listitem')
     expect(items.map((li) => li.textContent)).toEqual([
+      'Haus A betreten',
       'Gehen Sie 10 m geradeaus.',
       'Nehmen Sie die Treppe „Treppe A“ in die Etage „1. OG“.',
-      'Biegen Sie links ab und gehen Sie 6,5 m.',
+      'Biegen Sie links ab und gehen Sie 7 m.',
       'Der Raum B.201 liegt rechts.',
     ])
     // total in the heading row, short form, without the old "Gesamtstrecke:" label
@@ -58,15 +59,16 @@ describe('RoomDirections', () => {
 
   it('switches to keywords', async () => {
     directions.getRoomDirections.mockResolvedValue(available)
-    render(<RoomDirections roomId="r1" />)
+    render(<RoomDirections roomId="r1" buildingName="Haus A" />)
     await screen.findByRole('list')
 
     await userEvent.click(screen.getByRole('button', { name: 'Kurzform (Stichworte)' }))
 
     expect(within(screen.getByRole('list')).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Haus A betreten',
       '10 m geradeaus',
       'Treppe → 1. OG',
-      'links, 6,5 m',
+      'links, 7 m',
       'B.201 rechts',
     ])
   })
@@ -104,7 +106,7 @@ describe('RoomDirections', () => {
     render(<RoomDirections roomId="r1" />)
     await screen.findByRole('list')
     const head = screen.getByRole('heading', { name: 'Wegbeschreibung' }).parentElement as HTMLElement
-    expect(head).toHaveTextContent('13,6 m · unter 1 Minute')
+    expect(head).toHaveTextContent('14 m · unter 1 Minute')
   })
 
   it('shows an error when loading fails', async () => {

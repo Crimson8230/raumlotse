@@ -5,6 +5,7 @@ import { getRoom } from '../API/rooms'
 import { listRoomReservations } from '../API/reservations'
 import { listEquipmentTypes } from '../API/equipmentTypes'
 import { getRoomStatus } from '../API/roomStatus'
+import { getRoomDeviceControls } from '../API/roomDevices'
 import { listFavoriteRooms } from '../API/favoriteRooms'
 import { FavoriteToggle } from '../components/FavoriteToggle/FavoriteToggle'
 import { DirectCheckInPrompt } from '../components/DirectCheckInPrompt/DirectCheckInPrompt'
@@ -105,6 +106,21 @@ export default function RoomDetailPage() {
     return () => { ignore = true }
   }, [roomId, adminMode])
 
+  // The "Geräte" link is offered only when the server would let this user switch the room's devices right now
+  // (permission plus an eligible own booking). Any failure, including a non-JSON reply, means "not usable".
+  const mayControlDevices = permissions.includes('OWN_ACTIVE_DEVICE_CONTROL')
+  const [devicesUsable, setDevicesUsable] = useState<{ roomId: string; usable: boolean } | null>(null)
+  useEffect(() => {
+    if (!roomId || !mayControlDevices) return
+    let ignore = false
+    getRoomDeviceControls(roomId).then(
+      () => { if (!ignore) setDevicesUsable({ roomId, usable: true }) },
+      () => { if (!ignore) setDevicesUsable({ roomId, usable: false }) },
+    )
+    return () => { ignore = true }
+  }, [roomId, mayControlDevices, refreshSignal])
+  const showDevicesLink = mayControlDevices && devicesUsable !== null && devicesUsable.roomId === roomId && devicesUsable.usable
+
   // Favorites only drive the star; if they cannot be loaded the page still works without it (feature 017).
   useEffect(() => {
     let ignore = false
@@ -204,7 +220,7 @@ export default function RoomDetailPage() {
         </div>
         <div>
           <Link to={`/rooms/${room.id}/display`}>Raumanzeige</Link>{' '}
-          <Link to={`/rooms/${room.id}/devices`}>Geräte</Link>{' '}
+          {showDevicesLink && <><Link to={`/rooms/${room.id}/devices`}>Geräte</Link>{' '}</>}
           {adminMode && permissions.includes('ROOM_MANAGE') && <Link to={`/admin/rooms/${room.id}/edit`}>Raum bearbeiten</Link>}
         </div>
       </div>
@@ -213,7 +229,7 @@ export default function RoomDetailPage() {
         <p className="room-detail-location">
           <span>{room.building.name}</span> · <span>{room.floor.name}</span>
         </p>
-        <RoomDirections roomId={room.id} />
+        <RoomDirections roomId={room.id} buildingName={room.building.name} />
       </section>
 
       {reservationsError && <ErrorMessage>{reservationsError}</ErrorMessage>}
