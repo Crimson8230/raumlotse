@@ -143,11 +143,16 @@ class ReservationServiceTest {
 
         when(roomRepository.findByIdForUpdate(roomId)).thenReturn(Optional.of(activeRoom));
         Reservation existing = new Reservation();
+        existing.setStartTime(start);
+        existing.setEndTime(end);
         when(reservationRepository.findConflictingReservations(roomId, start, end)).thenReturn(List.of(existing));
 
         assertThatThrownBy(() -> reservationService.createReservation(roomId, request, TestActors.creatorOf(request)))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("Terminkonflikt");
+                .hasMessageContaining("Terminkonflikt")
+                .hasMessageContaining("bereits belegt")
+                .satisfies(ex -> org.assertj.core.api.Assertions.assertThat(((ConflictException) ex).getCode())
+                        .isEqualTo("ROOM_UNAVAILABLE"));
     }
 
     @Test

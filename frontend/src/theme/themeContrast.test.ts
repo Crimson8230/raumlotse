@@ -46,7 +46,7 @@ describe('theme palette contrast', () => {
   it('keeps regular page colors in semantic tokens', () => {
     const styles = [
       'pages/AdminOccupancyPage.css', 'pages/AdminStatisticsPage.css', 'pages/RolePermissionPage.css',
-      'components/RoomDeviceControls/RoomDeviceControlsDialog.css',
+      'components/RoomDeviceControls/RoomDeviceControls.css',
       'components/CheckInQrCode/CheckInQrCode.css',
     ]
     for (const path of styles) {

@@ -272,6 +272,7 @@ describe('ReservationForm', () => {
         status: 409,
         title: 'Conflict',
         detail: 'Scheduling conflict: The room is already reserved during this time.',
+        code: 'ROOM_UNAVAILABLE',
       }),
     )
 
@@ -289,11 +290,12 @@ describe('ReservationForm', () => {
 
     await user.click(screen.getByRole('button', { name: /reservierung bestätigen/i }))
 
-    const alert = await screen.findByRole('alert')
-    expect(alert.closest('.feedback-conflict')).not.toBeNull()
-    expect(alert).toHaveTextContent(/scheduling conflict/i)
+    const message = await screen.findByText(/scheduling conflict/i)
+    expect(message.closest('.feedback-conflict')).not.toBeNull()
+    // The conflict is also marked on the Beginn/Ende fields.
+    expect(screen.getAllByText('Zeitraum nicht verfügbar')).toHaveLength(2)
 
-    const link = screen.getByRole('link', { name: /zurück zur raumübersicht/i })
+    const link = screen.getByRole('link', { name: /andere räume suchen/i })
     expect(link).toBeInTheDocument()
     expect(link).toHaveAttribute('href', '/rooms')
   })

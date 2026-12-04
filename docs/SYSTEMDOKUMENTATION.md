@@ -209,7 +209,7 @@ Check-in-Zeiten: Tabelle `check_in_settings` (genau eine Zeile, V15) mit frühem
 | `/locations` | `LocationCatalogPage` (Gebäude/Etagen, Ausstattung) |
 | `/rooms`, `/rooms/new`, `/rooms/:id`, `/rooms/:id/edit` | Liste + Suche, Formular, Detail + Reservierung |
 | `/rooms/:id/display` | `RoomDisplayPage` (Status, nächste Reservierung) |
-| `/rooms/:id/control` | `RoomDeviceControlPage` |
+| `/rooms/:id/devices` | `RoomDeviceControlPage` (Gerätestatus für alle, Steuerung bei eigener aktiver Buchung; `/control` leitet um) |
 | `/maps`, `/maps/:mapId` | `MapPage` (Admin: Upload, Platzieren, Verbindungen) |
 | `/admin/users`, `/admin/users/:id/roles` | Rollenverwaltung |
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { createReservation, getAvailableEquipment } from '../../API/reservations'
 import { ApiError, fieldErrorsOf, formatApiError } from '../../API/client'
@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/useAuth'
 import type { Room } from '../../types/room'
 import type { EquipmentTypeSummary, Reservation } from '../../types/reservation'
 import { ErrorMessage, Field } from '../ui'
+import { RoomAlternatives } from '../RoomAlternatives/RoomAlternatives'
 import { reservationFormSchema } from './reservationFormSchema'
 import { EVENT_TITLE_HINT, eventTitleSchema } from '../../utils/eventTitle'
 import './ReservationForm.css'
@@ -39,7 +40,17 @@ export function ReservationForm({ room, onSaved, onCancel, initialStartTime, ini
   // Fehler je Feld (Schlüssel = technischer Feldname des Backends); `error` gilt für das ganze Formular.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [isConflict, setIsConflict] = useState(false)
+  // Window and group size of a booking rejected as ROOM_UNAVAILABLE, used to suggest other rooms (feature 031).
+  const [unavailable, setUnavailable] = useState<{ start: string; end: string; attendees: number } | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const errorRef = useRef<HTMLDivElement>(null)
+
+  // The submit button sits at the bottom, the message at the top: bring it into view so a failure is not overlooked.
+  useEffect(() => {
+    if (!error) return
+    errorRef.current?.scrollIntoView?.({ block: 'center' })
+    errorRef.current?.focus()
+  }, [error])
 
   useEffect(() => {
     let ignore = false
@@ -89,6 +100,7 @@ export function ReservationForm({ room, onSaved, onCancel, initialStartTime, ini
     setError(null)
     setFieldErrors({})
     setIsConflict(false)
+    setUnavailable(null)
 
     const selectedArrangement = room.seatingArrangements.find(
       (sa) => sa.id === seatingArrangementId,
@@ -174,11 +186,17 @@ export function ReservationForm({ room, onSaved, onCancel, initialStartTime, ini
       const saved = await createReservation(room.id, parsed.data)
       onSaved(saved)
     } catch (err) {
-      setFieldErrors(fieldErrorsOf(err))
+      const fields = fieldErrorsOf(err)
       setError(formatApiError(err))
       if (err instanceof ApiError && err.status === 409) {
         setIsConflict(true)
+        if (err.problem?.code === 'ROOM_UNAVAILABLE') {
+          fields.startTime = 'Zeitraum nicht verfügbar'
+          fields.endTime = 'Zeitraum nicht verfügbar'
+          setUnavailable({ start: parsed.data.startTime, end: parsed.data.endTime, attendees: parsed.data.expectedAttendees })
+        }
       }
+      setFieldErrors(fields)
     } finally {
       setSubmitting(false)
     }
@@ -187,12 +205,20 @@ export function ReservationForm({ room, onSaved, onCancel, initialStartTime, ini
   return (
     <form onSubmit={handleSubmit} noValidate className="panel reservation-form">
       {error && (
-        <div className={isConflict ? 'feedback-conflict' : undefined}>
+        <div ref={errorRef} tabIndex={-1} className={isConflict ? 'feedback-conflict' : undefined}>
           <ErrorMessage>{error}</ErrorMessage>
           {isConflict && (
             <p>
-              <Link to="/rooms">Zurück zur Raumübersicht</Link>
+              <Link to="/rooms">Andere Räume suchen</Link>
             </p>
+          )}
+          {unavailable && (
+            <RoomAlternatives
+              room={room}
+              startTime={unavailable.start}
+              endTime={unavailable.end}
+              attendees={unavailable.attendees}
+            />
           )}
         </div>
       )}

@@ -6,7 +6,6 @@ import RoomDetailPage from './RoomDetailPage'
 import * as roomsApi from '../API/rooms'
 import * as reservationsApi from '../API/reservations'
 import * as roomStatusApi from '../API/roomStatus'
-import * as roomDevicesApi from '../API/roomDevices'
 import * as favoriteRoomsApi from '../API/favoriteRooms'
 import * as equipmentTypesApi from '../API/equipmentTypes'
 import * as directionsApi from '../API/directions'
@@ -36,7 +35,6 @@ vi.mock('../auth/useAuth', () => ({
 const rooms = vi.mocked(roomsApi)
 const reservations = vi.mocked(reservationsApi)
 const roomStatus = vi.mocked(roomStatusApi)
-const roomDevices = vi.mocked(roomDevicesApi)
 const favoriteRooms = vi.mocked(favoriteRoomsApi)
 const equipmentTypes = vi.mocked(equipmentTypesApi)
 const directions = vi.mocked(directionsApi)
@@ -136,7 +134,7 @@ describe('RoomDetailPage', () => {
     expect(screen.queryByRole('button', { name: /favorit/i })).not.toBeInTheDocument()
   })
 
-  it('offers booking, display and device control but no administration link in the user view', async () => {
+  it('offers booking, display and devices but no administration link in the user view', async () => {
     rooms.getRoom.mockResolvedValue(sampleRoom())
     reservations.listRoomReservations.mockResolvedValue([{
       id: 'active-own', roomId: 'room-1', roomName: 'Room 101', startTime: '2026-10-01T10:00:00Z',
@@ -148,20 +146,16 @@ describe('RoomDetailPage', () => {
 
     await screen.findByText('Room 101')
     expect(screen.getByRole('link', { name: 'Raumanzeige' })).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: 'Geräte steuern' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Geräte' })).toHaveAttribute('href', '/rooms/room-1/devices')
     expect(screen.queryByRole('link', { name: 'Raum bearbeiten' })).not.toBeInTheDocument()
   })
 
-  it('hides device control when there is no owned active reservation', async () => {
+  it('links the devices page even without an owned active reservation', async () => {
     rooms.getRoom.mockResolvedValue(sampleRoom())
-    reservations.listRoomReservations.mockResolvedValue([{
-      id: 'other-active', roomId: 'room-1', roomName: 'Room 101', startTime: '2026-10-01T10:00:00Z',
-      endTime: '2026-10-01T11:00:00Z', status: 'ACTIVE', seatingArrangement: null, expectedAttendees: null,
-      additionalEquipment: [], createdBy: null, reservedFor: null, createdAt: null, ownedByMe: false,
-    }])
+    reservations.listRoomReservations.mockResolvedValue([])
     renderComponent()
     await screen.findByText('Room 101')
-    expect(screen.queryByRole('link', { name: 'Geräte steuern' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Geräte' })).toHaveAttribute('href', '/rooms/room-1/devices')
   })
 
   it('links the edit form under the administration address while administration mode is on', async () => {
@@ -177,13 +171,12 @@ describe('RoomDetailPage', () => {
     )
   })
 
-  it('does not offer booking or device control to a READ-only viewer', async () => {
+  it('does not offer booking to a READ-only viewer', async () => {
     mode.permissions = ['READ']
     rooms.getRoom.mockResolvedValue(sampleRoom())
     renderComponent('/rooms/room-1?book=true')
     await screen.findByText('Room 101')
     expect(screen.queryByRole('button', { name: 'Raum buchen' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Geräte steuern' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reservierung bestätigen' })).not.toBeInTheDocument()
   })
 
@@ -540,33 +533,5 @@ describe('RoomDetailPage', () => {
     renderComponent()
     await screen.findByText('Room 101')
     expect(roomStatus.getRoomStatus).not.toHaveBeenCalled()
-  })
-
-  it('opens device control as a popup and closes it again', async () => {
-    rooms.getRoom.mockResolvedValue(sampleRoom())
-    reservations.listRoomReservations.mockResolvedValue([{
-      id: 'b1', roomId: 'room-1', roomName: 'Room 101', startTime: '2026-10-01T10:00:00Z',
-      endTime: '2026-10-01T11:00:00Z', status: 'ACTIVE', seatingArrangement: null, expectedAttendees: null,
-      additionalEquipment: [], createdBy: null, reservedFor: null, createdAt: null, ownedByMe: true,
-    }])
-    roomDevices.getRoomDeviceControls.mockResolvedValue({
-      roomId: 'room-1', reservationId: 'b1',
-      devices: [{ kind: 'LIGHTING', enabled: true, state: true, updatedAt: '2026-10-10T08:00:00Z' }],
-    })
-    const user = userEvent.setup()
-    renderComponent()
-
-    await user.click(await screen.findByRole('button', { name: 'Geräte steuern' }))
-    const dialog = screen.getByRole('dialog', { name: 'Gerätesteuerung – Room 101' })
-    expect(await within(dialog).findByRole('heading', { name: 'Beleuchtung' })).toBeInTheDocument()
-    expect(roomDevices.getRoomDeviceControls).toHaveBeenCalledWith('room-1')
-
-    await user.click(within(dialog).getByRole('button', { name: 'Schließen' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Geräte steuern' }))
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
