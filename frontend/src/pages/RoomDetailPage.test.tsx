@@ -6,6 +6,7 @@ import RoomDetailPage from './RoomDetailPage'
 import * as roomsApi from '../API/rooms'
 import * as reservationsApi from '../API/reservations'
 import * as roomStatusApi from '../API/roomStatus'
+import * as roomDevicesApi from '../API/roomDevices'
 import * as favoriteRoomsApi from '../API/favoriteRooms'
 import * as equipmentTypesApi from '../API/equipmentTypes'
 import * as directionsApi from '../API/directions'
@@ -35,6 +36,7 @@ vi.mock('../auth/useAuth', () => ({
 const rooms = vi.mocked(roomsApi)
 const reservations = vi.mocked(reservationsApi)
 const roomStatus = vi.mocked(roomStatusApi)
+const roomDevices = vi.mocked(roomDevicesApi)
 const favoriteRooms = vi.mocked(favoriteRoomsApi)
 const equipmentTypes = vi.mocked(equipmentTypesApi)
 const directions = vi.mocked(directionsApi)
@@ -77,6 +79,7 @@ beforeEach(() => {
   directions.getRoomDirections.mockResolvedValue({
     roomId: 'room-1', accessibleOnly: false, available: false, reason: 'NO_ENTRANCE', steps: [],
   })
+  roomDevices.getRoomDeviceControls.mockResolvedValue({ roomId: 'room-1', reservationId: 'r1', devices: [] })
   roomStatus.getRoomStatus.mockResolvedValue({
     roomId: 'room-1', status: 'AVAILABLE', devices: { lighting: false, ventilation: false, door: 'LOCKED' }, lastPresenceAt: null,
   })
@@ -146,16 +149,27 @@ describe('RoomDetailPage', () => {
 
     await screen.findByText('Room 101')
     expect(screen.getByRole('link', { name: 'Raumanzeige' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Geräte' })).toHaveAttribute('href', '/rooms/room-1/devices')
+    expect(await screen.findByRole('link', { name: 'Geräte' })).toHaveAttribute('href', '/rooms/room-1/devices')
     expect(screen.queryByRole('link', { name: 'Raum bearbeiten' })).not.toBeInTheDocument()
   })
 
-  it('links the devices page even without an owned active reservation', async () => {
+  it('hides the devices link when the devices cannot be controlled right now', async () => {
     rooms.getRoom.mockResolvedValue(sampleRoom())
     reservations.listRoomReservations.mockResolvedValue([])
+    roomDevices.getRoomDeviceControls.mockRejectedValue(new Error('forbidden'))
     renderComponent()
     await screen.findByText('Room 101')
-    expect(screen.getByRole('link', { name: 'Geräte' })).toHaveAttribute('href', '/rooms/room-1/devices')
+    expect(roomDevices.getRoomDeviceControls).toHaveBeenCalledWith('room-1')
+    expect(screen.queryByRole('link', { name: 'Geräte' })).not.toBeInTheDocument()
+  })
+
+  it('hides the devices link without the device-control permission and does not ask the server', async () => {
+    mode.permissions = ['READ', 'RESERVE']
+    rooms.getRoom.mockResolvedValue(sampleRoom())
+    renderComponent()
+    await screen.findByText('Room 101')
+    expect(roomDevices.getRoomDeviceControls).not.toHaveBeenCalled()
+    expect(screen.queryByRole('link', { name: 'Geräte' })).not.toBeInTheDocument()
   })
 
   it('links the edit form under the administration address while administration mode is on', async () => {

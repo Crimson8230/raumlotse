@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ErrorMessage } from '../ui'
-import { formatMinutes, reasonText, stepKeyword, stepSentence } from './directionText'
+import { enterBuildingText, formatMinutes, meters, reasonText, stepKeyword, stepSentence } from './directionText'
 import { useRoomDirections } from './useRoomDirections'
 import './RoomDirections.css'
 
@@ -8,7 +8,7 @@ import './RoomDirections.css'
 const approx = (minutes: string) => (minutes.startsWith('unter') ? minutes : `ca. ${minutes}`)
 
 /** "Wegbeschreibung": walking directions from the building entrance to the room, with time (feature 028). */
-export function RoomDirections({ roomId }: { roomId: string }) {
+export function RoomDirections({ roomId, buildingName }: { roomId: string; buildingName?: string }) {
   const [accessibleOnly, setAccessibleOnly] = useState(false)
   const [keywords, setKeywords] = useState(false)
   const { directions, error } = useRoomDirections(roomId, accessibleOnly)
@@ -19,7 +19,7 @@ export function RoomDirections({ roomId }: { roomId: string }) {
         <h2 id="room-directions-title">Wegbeschreibung</h2>
         {directions?.available && (
           <span className="room-directions__total">
-            {(directions.distanceMeters ?? 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} m
+            {meters(directions.distanceMeters)}
             {' · '}{approx(formatMinutes(directions.walkingSeconds ?? 0))}
           </span>
         )}
@@ -40,6 +40,7 @@ export function RoomDirections({ roomId }: { roomId: string }) {
       {directions?.available && (
         <>
           <ol className="room-directions__steps">
+            {buildingName && <li>{enterBuildingText(buildingName)}</li>}
             {directions.steps.map((step, index) => (
               <li key={index}>{keywords ? stepKeyword(step) : stepSentence(step)}</li>
             ))}

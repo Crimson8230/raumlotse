@@ -9,10 +9,15 @@ const stairs: DirectionStep = { type: 'FLOOR_CHANGE', floorName: 'EG', connectio
 const lift: DirectionStep = { type: 'FLOOR_CHANGE', floorName: 'EG', connectionType: 'ELEVATOR', connectionName: 'Aufzug 1', targetFloorName: '2. OG' }
 
 describe('stepSentence', () => {
+  it('rounds meters to whole numbers, never showing 0 m for a real distance', () => {
+    expect(stepSentence(walk('STRAIGHT', 12.4))).toBe('Gehen Sie 12 m geradeaus.')
+    expect(stepSentence(walk('STRAIGHT', 0.3))).toBe('Gehen Sie 1 m geradeaus.')
+  })
+
   it('describes walking straight, left and right', () => {
     expect(stepSentence(walk('STRAIGHT', 25))).toBe('Gehen Sie 25 m geradeaus.')
     expect(stepSentence(walk('LEFT', 12))).toBe('Biegen Sie links ab und gehen Sie 12 m.')
-    expect(stepSentence(walk('RIGHT', 7.5))).toBe('Biegen Sie rechts ab und gehen Sie 7,5 m.')
+    expect(stepSentence(walk('RIGHT', 7.5))).toBe('Biegen Sie rechts ab und gehen Sie 8 m.')
   })
 
   it('uses the same sentence for a straight walk on another floor', () => {
