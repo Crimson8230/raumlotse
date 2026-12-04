@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ApiError, formatApiError } from '../../API/client'
 import { getRoomDeviceControls, setRoomDeviceState } from '../../API/roomDevices'
 import type { RoomDevice, RoomDeviceKind } from '../../types/roomDevice'
@@ -18,7 +18,8 @@ function actionText(device: RoomDevice): string {
   return device.state ? `${labels[device.kind]} ausschalten` : `${labels[device.kind]} einschalten`
 }
 
-export function RoomDeviceControls({ roomId }: { roomId: string }) {
+/** `fallback` replaces the forbidden notice, e.g. with a read-only status when the user has no active booking. */
+export function RoomDeviceControls({ roomId, fallback }: { roomId: string; fallback?: ReactNode }) {
   const [devices, setDevices] = useState<RoomDevice[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -39,6 +40,7 @@ export function RoomDeviceControls({ roomId }: { roomId: string }) {
     finally { setBusy(null) }
   }
   if (loading) return <section className="panel" aria-label="Gerätesteuerung"><p>Gerätesteuerung wird geladen…</p></section>
+  if (forbidden && fallback) return <>{fallback}</>
   if (forbidden) return <section className="panel" aria-label="Gerätesteuerung"><p role="alert">Die Steuerung steht nur während Ihrer aktiven Reservierung zur Verfügung.</p></section>
   if (error && devices.length === 0) return <section className="panel" aria-label="Gerätesteuerung"><ErrorMessage>{error}</ErrorMessage><button type="button" onClick={() => void load()}>Erneut versuchen</button></section>
   return <section className="panel room-device-controls" aria-label="Gerätesteuerung"><h2>Gerätesteuerung</h2>{error && <ErrorMessage>{error}</ErrorMessage>}<div className="room-device-grid">{devices.map((device) => <article key={device.kind} className="room-device-card"><h3>{labels[device.kind]}</h3><p aria-live="polite">{stateText(device)}</p><button type="button" aria-pressed={device.state} disabled={!device.enabled || busy !== null} onClick={() => void toggle(device)}>{actionText(device)}</button></article>)}</div>{devices.every((d) => d.kind !== 'PROJECTOR') && <p className="device-unavailable">Für diesen Raum ist kein Beamer eingerichtet.</p>}</section>

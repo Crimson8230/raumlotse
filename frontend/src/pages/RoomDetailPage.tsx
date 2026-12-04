@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAdminMode } from '../auth/useAdminMode'
 import { getRoom } from '../API/rooms'
@@ -15,9 +15,9 @@ import { RoomOverview } from '../components/RoomOverview/RoomOverview'
 import { RoomDirections } from '../components/Directions/RoomDirections'
 import { RoomDayOccupancy } from '../components/RoomDayOccupancy/RoomDayOccupancy'
 import { CheckInQrCode } from '../components/CheckInQrCode/CheckInQrCode'
-import { RoomDeviceControlsDialog } from '../components/RoomDeviceControls/RoomDeviceControlsDialog'
 import { PresenceSimulateButton } from '../components/PresenceSimulateButton/PresenceSimulateButton'
 import { checkInLink } from '../utils/checkInLink'
+import { formatDateTimeRange } from '../utils/date'
 import type { Room } from '../types/room'
 import type { Reservation } from '../types/reservation'
 import './RoomDetailPage.css'
@@ -56,6 +56,7 @@ export default function RoomDetailPage() {
   // The booking just saved, for the question "Direkt einchecken?" (feature 029).
   const [justBooked, setJustBooked] = useState<Reservation | null>(null)
   const [refreshSignal, setRefreshSignal] = useState(0)
+  const confirmationRef = useRef<HTMLDivElement>(null)
 
   // One reservation query feeds "Meine Buchungen", the day occupancy, the management list and device eligibility.
   useEffect(() => {
@@ -90,11 +91,7 @@ export default function RoomDetailPage() {
     return () => window.clearInterval(timer)
   }, [])
 
-  const deviceEligible =
-    permissions.includes('OWN_ACTIVE_DEVICE_CONTROL') &&
-    (reservations ?? []).some((entry) => entry.ownedByMe && entry.status === 'ACTIVE')
   const [nfcCopied, setNfcCopied] = useState(false)
-  const [deviceDialogOpen, setDeviceDialogOpen] = useState(false)
   const [lastPresence, setLastPresence] = useState<{ roomId: string; at: string | null } | null>(null)
 
   // Administrators see when someone was last detected in the room (feature 014, FR-019).
@@ -156,10 +153,17 @@ export default function RoomDetailPage() {
     }
   }, [roomId, requestedStart, requestedEnd])
 
-  const closeDeviceDialog = useCallback(() => setDeviceDialogOpen(false), [])
+  // The confirmation sits in the booking section; bring it into view since the form is reset right after saving.
+  useEffect(() => {
+    if (!successMessage) return
+    confirmationRef.current?.scrollIntoView?.({ block: 'center' })
+    confirmationRef.current?.focus()
+  }, [successMessage, justBooked])
 
   function handleReservationSaved(reservation: Reservation) {
-    setSuccessMessage(`Reservierung erfolgreich durch ${reservation.createdBy} gebucht.`)
+    setSuccessMessage(
+      `Reservierung bestätigt: ${room?.name ?? 'Raum'}, ${formatDateTimeRange(reservation.startTime, reservation.endTime)}.`,
+    )
     setJustBooked(reservation)
     setPrefill(null)
     setFormKey((prev) => prev + 1)
@@ -200,16 +204,10 @@ export default function RoomDetailPage() {
         </div>
         <div>
           <Link to={`/rooms/${room.id}/display`}>Raumanzeige</Link>{' '}
-          {deviceEligible && (
-            <button type="button" onClick={() => setDeviceDialogOpen(true)}>Geräte steuern</button>
-          )}{' '}
+          <Link to={`/rooms/${room.id}/devices`}>Geräte</Link>{' '}
           {adminMode && permissions.includes('ROOM_MANAGE') && <Link to={`/admin/rooms/${room.id}/edit`}>Raum bearbeiten</Link>}
         </div>
       </div>
-
-      {deviceDialogOpen && (
-        <RoomDeviceControlsDialog roomId={room.id} roomName={room.name} onClose={closeDeviceDialog} />
-      )}
 
       <section className="panel room-detail-metadata" aria-label="Lage und Weg">
         <p className="room-detail-location">
@@ -217,21 +215,6 @@ export default function RoomDetailPage() {
         </p>
         <RoomDirections roomId={room.id} />
       </section>
-
-      {successMessage && (
-        <p role="status" className="feedback-success">
-          {successMessage}
-        </p>
-      )}
-
-      {justBooked && (
-        <DirectCheckInPrompt
-          key={justBooked.id}
-          reservation={justBooked}
-          method={checkInMethod}
-          onDismiss={() => setJustBooked(null)}
-        />
-      )}
 
       {reservationsError && <ErrorMessage>{reservationsError}</ErrorMessage>}
 
@@ -249,6 +232,20 @@ export default function RoomDetailPage() {
         {canReserve && (
           <section className="room-detail-form" aria-labelledby="room-book-title">
             <h2 id="room-book-title">Raum buchen</h2>
+            {successMessage && (
+              <div ref={confirmationRef} tabIndex={-1} role="status" className="feedback-success room-booking-confirmation">
+                <p>{successMessage}</p>
+                <button type="button" onClick={() => setSuccessMessage(null)}>Schließen</button>
+              </div>
+            )}
+            {justBooked && (
+              <DirectCheckInPrompt
+                key={justBooked.id}
+                reservation={justBooked}
+                method={checkInMethod}
+                onDismiss={() => setJustBooked(null)}
+              />
+            )}
             <ReservationForm
               key={formKey}
               room={room}

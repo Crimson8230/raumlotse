@@ -156,7 +156,7 @@ public class ReservationService {
         // Conflict check against active and reserved bookings for this room
         List<Reservation> conflicts = reservationRepository.findConflictingReservations(roomId, checkStart, checkEnd);
         if (!conflicts.isEmpty()) {
-            throw new ConflictException("Terminkonflikt: Der Raum ist in diesem Zeitraum bereits reserviert.");
+            throw new ConflictException(conflictMessage(room, conflicts), "ROOM_UNAVAILABLE");
         }
 
         Reservation reservation = new Reservation();
@@ -472,6 +472,22 @@ public class ReservationService {
     private Reservation findReservationOrThrow(UUID reservationId) {
         return reservationRepository.findById(reservationId)
                 .orElseThrow(() -> new NotFoundException("Reservierung nicht gefunden.", "RESERVATION_NOT_FOUND"));
+    }
+
+    private static final java.time.format.DateTimeFormatter CONFLICT_FORMAT =
+            java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", java.util.Locale.GERMANY);
+
+    /** Names the blocking time windows so the user sees why the requested slot is not free. */
+    private static String conflictMessage(Room room, List<Reservation> conflicts) {
+        String windows = conflicts.stream()
+                .sorted(java.util.Comparator.comparing(Reservation::getStartTime))
+                .limit(3)
+                .map(r -> CONFLICT_FORMAT.format(r.getStartTime().atZone(AdminStatisticsPeriod.ZONE)) + " – "
+                        + CONFLICT_FORMAT.format(r.getEndTime().atZone(AdminStatisticsPeriod.ZONE)))
+                .collect(java.util.stream.Collectors.joining("; "));
+        String more = conflicts.size() > 3 ? " (und weitere)" : "";
+        return "Terminkonflikt: Der Raum '" + room.getName() + "' ist im gewünschten Zeitraum bereits belegt: "
+                + windows + more + ". Bitte einen anderen Zeitraum wählen.";
     }
 
     private Duration calculateTurnoverBuffer(Room room, SeatingArrangement arrangement) {

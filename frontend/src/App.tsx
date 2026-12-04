@@ -30,6 +30,11 @@ import AdminSettingsPage from './pages/AdminSettingsPage'
 import DisplayDevicesPage from './pages/DisplayDevicesPage'
 import PersonalSettingsPage from './pages/PersonalSettingsPage'
 
+function RoomDevicesRedirect() {
+  const { roomId } = useParams<{ roomId: string }>()
+  return <Navigate to={`/rooms/${roomId}/devices`} replace />
+}
+
 function RoomEditRedirect() {
   const { roomId } = useParams()
   return <Navigate to={`/admin/rooms/${roomId}/edit`} replace />
@@ -68,9 +73,8 @@ function App() {
             <Route path="/rooms" element={<RoomListPage />} />
             <Route path="/rooms/:roomId" element={<RoomDetailPage />} />
             <Route path="/rooms/:roomId/display" element={<RoomDisplayPage />} />
-          </Route>
-          <Route element={<RequirePermission any={['OWN_ACTIVE_DEVICE_CONTROL']} />}>
-            <Route path="/rooms/:roomId/control" element={<RoomDeviceControlPage />} />
+            <Route path="/rooms/:roomId/devices" element={<RoomDeviceControlPage />} />
+            <Route path="/rooms/:roomId/control" element={<RoomDevicesRedirect />} />
           </Route>
           <Route path="/rooms/:roomId/check-in" element={<CheckInPage />} />
 
